@@ -139,13 +139,13 @@
 cd bertimbau-circuit-tracer
 pip install -e .</code></pre>
       <h3 class="h3">App local, com texto livre</h3>
-      <pre><code>python -m bertimbau_circuits.app --checkpoint digosanches/bertimbau-clt</code></pre>
+      <pre><code>python -m bertimbau_circuits.app --checkpoint iamdiegosanches/bertimbau-clt</code></pre>
     </div>
     <div>
       <h3 class="h3">Em Python</h3>
       <pre><code>from bertimbau_circuits import CircuitTracer
 
-tracer = CircuitTracer.from_pretrained("digosanches/bertimbau-clt")
+tracer = CircuitTracer.from_pretrained("iamdiegosanches/bertimbau-clt")
 graph = tracer.attribute("A capital da França é [MASK].", target="Paris")
 graph.save_html("paris.html")</code></pre>
       <p class="links"><a class="btn" href="https://github.com/iamdiegosanches/bertimbau-circuit-tracer">Repositório no GitHub</a><a class="btn ghost" href="https://colab.research.google.com/github/iamdiegosanches/bertimbau-circuit-tracer/blob/main/notebooks/demo.ipynb">Abrir no Colab</a></p>
