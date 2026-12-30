@@ -200,68 +200,64 @@
   }
 
   function ilusSubst() {
-    const host = $("ilus-subst");
+    const host = $("ilus-subst"), NL = 3;
     responsive(host, (cw) => {
       host.innerHTML = "";
-      const V = cw < 640, W = V ? Math.max(Math.min(cw, 340), 286) : 740, H = V ? 596 : 290;
-      const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, style: `max-width:${W}px`, role: "img", "aria-label": T("Ilustração de uma camada do modelo substituto: atenção e LayerNorms congelados, e no lugar da MLP a soma das features desta camada, das features de camadas anteriores e de um nó de erro.", "Illustration of one layer of the replacement model: attention and LayerNorms frozen, and in place of the MLP the sum of this layer’s features, earlier layers’ features and an error node.") }, host);
-      s("defs", {}, svg).innerHTML = '<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--ink2)"/></marker>';
-      // u = ao longo do caminho; v = para o lado (negativo: features; positivo: atalho residual)
-      const U = V ? { in: 34, at: 86, a1: 140, l1: 190, h: 244, m: 318, a2: 392, l2: 442, out: 500 } : { in: 34, at: 122, a1: 196, l1: 270, h: 342, m: 446, a2: 550, l2: 624, out: 708 };
-      const M0 = V ? 92 : 178, SK = V ? 70 : 50, FV = V ? 84 : 104;
-      const P = (u, v) => (V ? [M0 - v, u] : [u, M0 + v]);
-      const line = (pts, o) => s("path", Object.assign({ d: "M" + pts.map((p) => p.join(" ")).join(" L"), fill: "none", stroke: "var(--ink2)", "stroke-width": 1.5, "marker-end": "url(#ar)" }, o || {}), svg);
-      const BW = V ? 96 : 78, BH = V ? 30 : 34, half = V ? BH / 2 : BW / 2, MW = V ? 96 : 96, mhalf = V ? BH / 2 : MW / 2;
-      const flow = (u1, u2) => line([P(u1, 0), P(u2, 0)]);
-      flow(U.in + (V ? 8 : 26), U.at - half); flow(U.at + half, U.a1 - 9); flow(U.a1 + 9, U.l1 - half); flow(U.l1 + half, U.m - mhalf);
-      flow(U.m + mhalf, U.a2 - 9); flow(U.a2 + 9, U.l2 - half); flow(U.l2 + half, U.out - (V ? 14 : 26));
-      // atalhos residuais
-      line([P(U.in + (V ? 18 : 32), 0), P(U.in + (V ? 18 : 32), SK), P(U.a1, SK), P(U.a1, 9)]);
-      line([P(U.h, 0), P(U.h, SK), P(U.a2, SK), P(U.a2, 9)]);
-      const box = (u, w, label, frozen) => {
-        const [x, y] = P(u, 0), bw = V ? BW : w;
-        s("rect", { x: x - bw / 2, y: y - BH / 2, width: bw, height: BH, rx: 6, fill: "var(--surface)", stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": frozen ? "5 4" : null }, svg);
-        s("text", { x, y: y + 4, "text-anchor": "middle", text: label }, svg);
-      };
-      const plus = (u) => { const [x, y] = P(u, 0); s("circle", { cx: x, cy: y, r: 9, fill: "var(--surface)", stroke: "var(--ink2)", "stroke-width": 1.5 }, svg); s("text", { x, y: y + 4, "text-anchor": "middle", text: "+" }, svg); };
-      box(U.at, BW, T("Atenção", "Attention"), true); box(U.l1, BW, "LayerNorm", true); box(U.l2, BW, "LayerNorm", true);
-      plus(U.a1); plus(U.a2);
-      const [mx, my] = P(U.m, 0), mw = V ? BW : MW;
-      s("rect", { x: mx - mw / 2, y: my - BH / 2, width: mw, height: BH, rx: 6, fill: "var(--surface)", stroke: "var(--feat)", "stroke-width": 2.5 }, svg);
-      s("text", { class: "cap", x: mx, y: my + 4, "text-anchor": "middle", text: T("soma", "sum") }, svg);
-      const [hx, hy] = P(U.h, 0);
-      s("circle", { cx: hx, cy: hy, r: 4, fill: "var(--ink2)" }, svg);
-      const io = (u, lab) => { const [x, y] = P(u, 0); s("text", { class: "cap", x: V ? x : x - 26, y: V ? y - 4 : y + 4, "text-anchor": V ? "middle" : "start", text: lab }, svg); };
-      io(U.in, T("entrada", "input")); 
-      { const [x, y] = P(U.out, 0); s("text", { class: "cap", x: V ? x : x - 22, y: V ? y + 12 : y + 4, "text-anchor": V ? "middle" : "start", text: T("saída", "output") }, svg); }
-      // quem escreve no lugar da MLP
-      const D = V ? 62 : 104;
-      const items = [
-        { u: U.m - D, kind: "feat", lab: T(["features", "desta camada"], ["this layer’s", "features"]) },
-        { u: U.m, kind: "prev", lab: V ? T(["features de", "camadas", "anteriores"], ["earlier", "layers’", "features"]) : T(["features de", "camadas anteriores"], ["earlier layers’", "features"]) },
-        { u: U.m + D, kind: "err", lab: T(["nó de erro"], ["error node"]) },
-      ];
-      items.forEach((it) => {
-        const [x, y] = P(it.u, -FV);
-        const [tx, ty] = V ? [mx + mw / 2, my + (it.u - U.m) * 0.18] : [mx + (it.u - U.m) * 0.3, my - BH / 2];
-        line([V ? [x - 12, y] : [x, y + 12], [tx, ty]]);
-        if (it.kind === "err") s("rect", { x: x - 8, y: y - 8, width: 16, height: 16, rx: 2, fill: "var(--surface)", stroke: "var(--err)", "stroke-width": 2.5, transform: `rotate(45 ${x} ${y})` }, svg);
-        else s("circle", { cx: x, cy: y, r: 9, fill: it.kind === "feat" ? "var(--feat)" : "var(--surface)", stroke: "var(--feat)", "stroke-width": 2.5 }, svg);
-        it.lab.forEach((ln, q) => s("text", V ? { x: x + 16, y: y + 4 + (q - (it.lab.length - 1) / 2) * 14, text: ln } : { x, y: y - 18 - (it.lab.length - 1 - q) * 14, "text-anchor": "middle", text: ln }, svg));
-      });
-      // leitura: de h para as features desta camada
-      const [fx, fy] = P(U.m - D, -FV);
-      line(V ? [[hx + 5, hy + 2], [fx - 6, fy - 11]] : [[hx + 2, hy - 5], [fx - 10, fy + 8]], { "stroke-dasharray": "2 3" });
-      const [lx, ly] = V ? [hx + 12, hy - 10] : [(hx + fx) / 2 - 16, (hy + fy) / 2 + 2];
-      s("text", { x: lx, y: ly, "text-anchor": V ? "start" : "end", text: T("leem aqui", "read here") }, svg);
+      const V = cw < 640, W = V ? Math.max(Math.min(cw, 340), 286) : 740, BAND = 150, TOPY = 52, LEG = V ? 92 : 44, H = TOPY + NL * BAND + 34 + LEG;
+      const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, style: `max-width:${W}px`, role: "img", "aria-label": T("Ilustração do modelo substituto em três camadas: o estado de cada token sobe pelas camadas; em cada uma, a atenção e as normalizações ficam congeladas, a MLP sai, e as features do CLT leem o estado e escrevem na soma daquela camada e das seguintes, junto com um nó de erro.", "Illustration of the replacement model over three layers: each token’s state moves up through the layers; in each one, attention and the normalisations are frozen, the MLP is removed, and the CLT features read the state and write into the sum of that layer and the following ones, together with an error node.") }, host);
+      s("defs", {}, svg).innerHTML = ["ink2", "feat"].map((c) => `<marker id="ar-${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--${c})"/></marker>`).join("");
+      const SX = V ? 62 : 150, AW = V ? 88 : 132, EX = V ? 14 : 56;                 // fluxo, caixa de atenção, nó de erro
+      const MX = V ? 114 : 250, MW = V ? 44 : 78;                                   // MLP retirada
+      const RX = (i) => (V ? 170 + i * 13 : 372 + i * 26);                         // subidas para as camadas seguintes
+      const CX = V ? 204 : 470, CW = W - CX - 4, CC = CX + CW / 2;                  // caixa do CLT
+      const base = (l) => TOPY + (NL - l) * BAND, yA = (l) => base(l) - 26, yR = (l) => base(l) - 52, yC = (l) => base(l) - 82, yW = (l) => base(l) - 114, yN = (l) => base(l) - 138;
+      const path = (d, c, o) => s("path", Object.assign({ d, fill: "none", stroke: `var(--${c})`, "stroke-width": c === "feat" ? 2 : 1.5 }, o || {}), svg);
+      // fluxo do estado
+      path(`M${SX} ${base(0) + 14} V${TOPY - 34}`, "ink2", { "stroke-width": 3, "marker-end": "url(#ar-ink2)", opacity: 0.55 });
+      s("text", { class: "cap", x: V ? 4 : SX, y: base(0) + 30, "text-anchor": V ? "start" : "middle", text: T("estado de cada token", "state of each token") }, svg);
+      s("text", { x: SX + 14, y: TOPY - 28, text: T("… até a camada 11", "… up to layer 11") }, svg);
+      for (let l = 0; l < NL; l++) {
+        // escrita: do CLT desta camada para a soma desta camada
+        path(`M${CC + 18} ${yC(l) - 18} V${yW(l) + 6} Q${CC + 18} ${yW(l)} ${CC + 12} ${yW(l)} H${SX + 12}`, "feat", { "marker-end": "url(#ar-feat)" });
+        // e para as somas das camadas seguintes
+        if (l < NL - 1) {
+          path(`M${RX(l)} ${yW(l)} V${yW(NL - 1)}`, "feat");
+          for (let t = l; t < NL; t++) s("circle", { cx: RX(l), cy: yW(t), r: 3.5, fill: "var(--feat)" }, svg);
+        }
+        // leitura: do estado, depois da atenção, para o CLT
+        path(`M${SX} ${yR(l)} H${CC - 24} Q${CC - 18} ${yR(l)} ${CC - 18} ${yR(l) - 6} V${yC(l) + 19}`, "feat", { "stroke-dasharray": "2 4", "marker-end": "url(#ar-feat)" });
+      }
+      for (let l = 0; l < NL; l++) {
+        // atenção + LN (congelada)
+        s("rect", { x: SX - AW / 2, y: yA(l) - 13, width: AW, height: 26, rx: 6, fill: "var(--surface)", stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
+        s("text", { x: SX, y: yA(l) + 4, "text-anchor": "middle", text: T(V ? "Atenção + LN" : "Atenção + LayerNorm", V ? "Attention + LN" : "Attention + LayerNorm") }, svg);
+        s("circle", { cx: SX, cy: yR(l), r: 4, fill: "var(--feat)" }, svg);
+        // MLP retirada
+        const g = s("g", { opacity: 0.5 }, svg);
+        s("rect", { x: MX, y: yC(l) - 14, width: MW, height: 28, rx: 6, fill: "var(--panel)", stroke: "var(--ink2)", "stroke-width": 1.5 }, g);
+        s("text", { x: MX + MW / 2, y: yC(l) + 4, "text-anchor": "middle", "text-decoration": "line-through", text: "MLP" }, g);
+        // soma, nó de erro e LN depois da soma
+        s("circle", { cx: SX, cy: yW(l), r: 10, fill: "var(--surface)", stroke: "var(--ink2)", "stroke-width": 1.5 }, svg);
+        s("text", { x: SX, y: yW(l) + 4, "text-anchor": "middle", text: "+" }, svg);
+        path(`M${EX + 9} ${yW(l)} H${SX - 12}`, "err", { "marker-end": "url(#ar-ink2)" });
+        s("rect", { x: EX - 6, y: yW(l) - 6, width: 12, height: 12, rx: 2, fill: "var(--surface)", stroke: "var(--err)", "stroke-width": 2.5, transform: `rotate(45 ${EX} ${yW(l)})` }, svg);
+        s("rect", { x: SX - 17, y: yN(l) - 9, width: 34, height: 18, rx: 5, fill: "var(--surface)", stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
+        s("text", { x: SX, y: yN(l) + 4, "text-anchor": "middle", text: "LN" }, svg);
+        // CLT
+        s("rect", { x: CX, y: yC(l) - 18, width: CW, height: 36, rx: 7, fill: "var(--surface)", stroke: "var(--feat)", "stroke-width": 2.5 }, svg);
+        s("text", { class: "cap", x: CX + (V ? 7 : 10), y: yC(l) + 5, text: V ? "CLT " + l : T("CLT, camada ", "CLT, layer ") + l }, svg);
+        const nf = V ? 2 : 5, FS = V ? 15 : 22, fx0 = CX + CW - (V ? 11 : 16) - (nf - 1) * FS;
+        for (let k = 0; k < nf; k++) s("circle", { cx: fx0 + k * FS, cy: yC(l), r: V ? 5 : 7, fill: "var(--feat)", opacity: 0.35 + 0.65 * ((k * 7 + l * 3) % 5) / 4 }, svg);
+      }
       // legenda
-      const gy = H - 14;
-      s("rect", { x: 4, y: gy - 11, width: 22, height: 14, rx: 3, fill: "none", stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
-      s("text", { x: 32, y: gy, text: T("congelado nos valores da frase", "frozen at the sentence’s values") }, svg);
-      const g2 = V ? [4, gy - 22] : [250, gy];
-      s("circle", { cx: g2[0] + 11, cy: g2[1] - 4, r: 9, fill: "var(--surface)", stroke: "var(--ink2)", "stroke-width": 1.5 }, svg);
-      s("text", { x: g2[0] + 11, y: g2[1], "text-anchor": "middle", text: "+" }, svg);
-      s("text", { x: g2[0] + 28, y: g2[1], text: T("soma com o atalho residual", "added to the residual shortcut") }, svg);
+      const L0 = TOPY + NL * BAND + 58, items = [
+        (x, y) => { s("rect", { x, y: y - 11, width: 22, height: 14, rx: 3, fill: "none", stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg); return T("congelado nos valores da frase", "frozen at the sentence’s values"); },
+        (x, y) => { s("rect", { x: x + 5, y: y - 10, width: 12, height: 12, rx: 2, fill: "var(--surface)", stroke: "var(--err)", "stroke-width": 2.5, transform: `rotate(45 ${x + 11} ${y - 4})` }, svg); return T("nó de erro", "error node"); },
+        (x, y) => { path(`M${x} ${y - 4} H${x + 22}`, "feat", { "stroke-dasharray": "2 4" }); return T("leitura", "read"); },
+        (x, y) => { path(`M${x} ${y - 4} H${x + 22}`, "feat"); return T("escrita", "write"); },
+      ], pos = V ? [[4, 0], [4, 22], [150, 22], [150, 44]] : [[60, 0], [300, 0], [430, 0], [540, 0]];
+      if (V) pos[2] = [4, 44];
+      items.forEach((draw, k) => { const x = pos[k][0], y = L0 + pos[k][1]; s("text", { x: x + 30, y, text: draw(x, y) }, svg); });
     });
   }
 

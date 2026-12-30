@@ -136,3 +136,5 @@ th { color: var(--ink2); font-weight: 500; }
 html[lang="en"] .num::before { content: "step "; }
 .hbar.favor2 .track i { background: transparent; outline: 2px solid var(--pos); outline-offset: -2px; }
 #int-nota b { color: var(--ink); }
+
+.card .how.credito { margin: 14px 0 10px; font-size: 13px; }
