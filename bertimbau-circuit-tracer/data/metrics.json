@@ -1,0 +1,329 @@
+{
+  "gerado_em": "2026-12-30 04:40:21",
+  "comando": "scripts/evaluate.py --clt runs/base/ckpt --plt runs/base_plt/ckpt --out docs/data/metrics.json",
+  "seed": 0,
+  "validacao": {
+    "documentos": 300,
+    "seq_len": 128,
+    "mask_prob": 0.15
+  },
+  "modelos": {
+    "CLT": {
+      "checkpoint": "runs/base/ckpt",
+      "smoke": false,
+      "d_features": 6144,
+      "k": 32,
+      "n_decoders": 78,
+      "n_parametros": 424756224,
+      "tokens_de_treino": 99999744,
+      "config_treino": {
+        "model_name": "neuralmind/bert-base-portuguese-cased",
+        "layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "d_features": 6144,
+        "k": 32,
+        "cross_layer": true,
+        "dataset": "wikimedia/wikipedia",
+        "dataset_config": "20231101.pt",
+        "seq_len": 128,
+        "mask_prob": 0.15,
+        "max_chunks_per_doc": 4,
+        "val_frac": 0.01,
+        "n_val_docs": 200,
+        "model_batch": 64,
+        "buffer_tokens": 300000,
+        "buffer_dtype": "float16",
+        "norm_tokens": 20000,
+        "total_tokens": 100000000,
+        "batch_tokens": 4096,
+        "lr": 0.0004,
+        "warmup_steps": 500,
+        "decay_frac": 0.2,
+        "grad_clip": 1.0,
+        "aux_k": 64,
+        "aux_frac": 0.25,
+        "aux_coef": 0.03125,
+        "outlier_clip": 4.0,
+        "dead_tokens": 2000000,
+        "log_every": 50,
+        "eval_every": 1000,
+        "ckpt_every": 2500,
+        "out_dir": "runs/base",
+        "seed": 0,
+        "device": "cuda",
+        "min_free_gb": 6.0,
+        "smoke": false
+      },
+      "por_camada": [
+        {
+          "camada": 0,
+          "fvu": 0.016177266802432373,
+          "fvu_sem_especiais": 0.0543523375073786,
+          "l0": 31.87503545847812,
+          "mortas_pct": 2.8645834922790527
+        },
+        {
+          "camada": 1,
+          "fvu": 0.04458801862255848,
+          "fvu_sem_especiais": 0.08230929650221983,
+          "l0": 31.972980639670944,
+          "mortas_pct": 4.7526044845581055
+        },
+        {
+          "camada": 2,
+          "fvu": 0.07363971702887073,
+          "fvu_sem_especiais": 0.1200741977790513,
+          "l0": 31.993103326005244,
+          "mortas_pct": 4.638671875
+        },
+        {
+          "camada": 3,
+          "fvu": 0.056132999940486185,
+          "fvu_sem_especiais": 0.13323533903694865,
+          "l0": 31.993582015459893,
+          "mortas_pct": 8.902995109558105
+        },
+        {
+          "camada": 4,
+          "fvu": 0.026203962838165597,
+          "fvu_sem_especiais": 0.14508294609606395,
+          "l0": 31.994441883554355,
+          "mortas_pct": 11.409505844116211
+        },
+        {
+          "camada": 5,
+          "fvu": 0.022030443680417365,
+          "fvu_sem_especiais": 0.15736526143560087,
+          "l0": 31.983609318488046,
+          "mortas_pct": 10.107421875
+        },
+        {
+          "camada": 6,
+          "fvu": 0.07470294349766395,
+          "fvu_sem_especiais": 0.17830779631590132,
+          "l0": 31.9526717963265,
+          "mortas_pct": 10.074870109558105
+        },
+        {
+          "camada": 7,
+          "fvu": 0.18143659201598064,
+          "fvu_sem_especiais": 0.1877095913358122,
+          "l0": 31.998688036309478,
+          "mortas_pct": 14.55078125
+        },
+        {
+          "camada": 8,
+          "fvu": 0.026442619017811704,
+          "fvu_sem_especiais": 0.1840376870876911,
+          "l0": 31.999299695057086,
+          "mortas_pct": 20.8984375
+        },
+        {
+          "camada": 9,
+          "fvu": 0.0005041846069479926,
+          "fvu_sem_especiais": 0.1463679132952226,
+          "l0": 31.99538153322459,
+          "mortas_pct": 34.87955856323242
+        },
+        {
+          "camada": 10,
+          "fvu": 0.0019864427223874968,
+          "fvu_sem_especiais": 0.14668660366432415,
+          "l0": 31.979345436493862,
+          "mortas_pct": 32.6171875
+        },
+        {
+          "camada": 11,
+          "fvu": 0.1311763340053301,
+          "fvu_sem_especiais": 0.13798349095141482,
+          "l0": 31.9896638536274,
+          "mortas_pct": 41.064453125
+        }
+      ],
+      "fvu_medio": 0.05458512706492105,
+      "fvu_medio_sem_especiais": 0.1394593717506358,
+      "tokens_validacao": 112808,
+      "tokens_validacao_sem_especiais": 110956,
+      "troca_das_mlps_sem_erro": {
+        "kl": 0.24743409073123634,
+        "top1": 0.7672036892855004,
+        "prob_media_da_previsao_original": 0.5290745866936238,
+        "n_mask": 16697
+      }
+    },
+    "PLT": {
+      "checkpoint": "runs/base_plt/ckpt",
+      "smoke": false,
+      "d_features": 6144,
+      "k": 32,
+      "n_decoders": 12,
+      "n_parametros": 113329152,
+      "tokens_de_treino": 99999744,
+      "config_treino": {
+        "model_name": "neuralmind/bert-base-portuguese-cased",
+        "layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "d_features": 6144,
+        "k": 32,
+        "cross_layer": false,
+        "dataset": "wikimedia/wikipedia",
+        "dataset_config": "20231101.pt",
+        "seq_len": 128,
+        "mask_prob": 0.15,
+        "max_chunks_per_doc": 4,
+        "val_frac": 0.01,
+        "n_val_docs": 200,
+        "model_batch": 64,
+        "buffer_tokens": 300000,
+        "buffer_dtype": "float16",
+        "norm_tokens": 20000,
+        "total_tokens": 100000000,
+        "batch_tokens": 4096,
+        "lr": 0.0004,
+        "warmup_steps": 500,
+        "decay_frac": 0.2,
+        "grad_clip": 1.0,
+        "aux_k": 64,
+        "aux_frac": 0.25,
+        "aux_coef": 0.03125,
+        "outlier_clip": 4.0,
+        "dead_tokens": 2000000,
+        "log_every": 50,
+        "eval_every": 1000,
+        "ckpt_every": 2500,
+        "out_dir": "runs/base_plt",
+        "seed": 0,
+        "device": "cuda",
+        "min_free_gb": 6.0,
+        "smoke": false
+      },
+      "por_camada": [
+        {
+          "camada": 0,
+          "fvu": 0.010992343648202714,
+          "fvu_sem_especiais": 0.03695155014106353,
+          "l0": 31.97815757747677,
+          "mortas_pct": 1.8880208730697632
+        },
+        {
+          "camada": 1,
+          "fvu": 0.04556669797547094,
+          "fvu_sem_especiais": 0.08411553697681937,
+          "l0": 31.997792709736895,
+          "mortas_pct": 3.662109375
+        },
+        {
+          "camada": 2,
+          "fvu": 0.08562498444871092,
+          "fvu_sem_especiais": 0.13962971387774797,
+          "l0": 31.999751790653143,
+          "mortas_pct": 3.9225261211395264
+        },
+        {
+          "camada": 3,
+          "fvu": 0.06744083119902608,
+          "fvu_sem_especiais": 0.16007449674491386,
+          "l0": 31.99973406141408,
+          "mortas_pct": 8.072916984558105
+        },
+        {
+          "camada": 4,
+          "fvu": 0.0338027458023026,
+          "fvu_sem_especiais": 0.18713152395892552,
+          "l0": 31.999530175164878,
+          "mortas_pct": 11.555990219116211
+        },
+        {
+          "camada": 5,
+          "fvu": 0.028631031678802356,
+          "fvu_sem_especiais": 0.20465743286609672,
+          "l0": 31.999326288915675,
+          "mortas_pct": 11.03515625
+        },
+        {
+          "camada": 6,
+          "fvu": 0.09712192378172527,
+          "fvu_sem_especiais": 0.2318791158204753,
+          "l0": 31.99887419331962,
+          "mortas_pct": 9.798177719116211
+        },
+        {
+          "camada": 7,
+          "fvu": 0.23741628609189055,
+          "fvu_sem_especiais": 0.24562812073347684,
+          "l0": 31.999273101198494,
+          "mortas_pct": 19.3359375
+        },
+        {
+          "camada": 8,
+          "fvu": 0.0337224407300937,
+          "fvu_sem_especiais": 0.234777187647965,
+          "l0": 31.999999999999996,
+          "mortas_pct": 20.377605438232422
+        },
+        {
+          "camada": 9,
+          "fvu": 0.000624558096797209,
+          "fvu_sem_especiais": 0.1846629879118062,
+          "l0": 31.999999999999996,
+          "mortas_pct": 22.770183563232422
+        },
+        {
+          "camada": 10,
+          "fvu": 0.0026974576598359774,
+          "fvu_sem_especiais": 0.19880937291861206,
+          "l0": 31.999999999999996,
+          "mortas_pct": 8.49609375
+        },
+        {
+          "camada": 11,
+          "fvu": 0.18815277468964273,
+          "fvu_sem_especiais": 0.19859961189383438,
+          "l0": 31.999999999999996,
+          "mortas_pct": 9.505208969116211
+        }
+      ],
+      "fvu_medio": 0.06931617298354176,
+      "fvu_medio_sem_especiais": 0.17557638762431138,
+      "tokens_validacao": 112808,
+      "tokens_validacao_sem_especiais": 110956,
+      "troca_das_mlps_sem_erro": {
+        "kl": 0.3785352760027531,
+        "top1": 0.7152183026891058,
+        "prob_media_da_previsao_original": 0.49716998674473006,
+        "n_mask": 16697
+      }
+    }
+  },
+  "baseline_media": {
+    "kl": 5.708206859414304,
+    "top1": 0.06905432113553332,
+    "prob_media_da_previsao_original": 0.027813139508396964,
+    "n_mask": 16697
+  },
+  "smoke": false
+}
