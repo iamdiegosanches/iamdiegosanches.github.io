@@ -90,7 +90,7 @@
     if (!EN) return;
     document.documentElement.lang = "en";
     const D = window.SITE_EN || {};
-    document.querySelectorAll("title, .skip, nav a, .eyebrow, h1, h2, h3, p.lead, p.how, p.note, p.cta a, p.links a, .tag, #clt-replay, summary, #limites strong, #limites li, .foot p:first-child, #aviso-smoke").forEach((e) => {
+    document.querySelectorAll("title, .skip, nav a, .eyebrow, h1, h2, h3, p.lead, p.how, p.note, p.cta a, p.links a, .tag, #clt-replay, summary, #limites strong, #limites li, #substituto li, .foot p:first-child, #aviso-smoke").forEach((e) => {
       const en = D[e.innerHTML.trim()];
       if (en) e.innerHTML = en;
     });
@@ -197,6 +197,72 @@
       io.observe(host);
     } else play();
     window.cltPlay = play;
+  }
+
+  function ilusSubst() {
+    const host = $("ilus-subst");
+    responsive(host, (cw) => {
+      host.innerHTML = "";
+      const V = cw < 640, W = V ? Math.max(Math.min(cw, 340), 286) : 740, H = V ? 596 : 290;
+      const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, style: `max-width:${W}px`, role: "img", "aria-label": T("Ilustração de uma camada do modelo substituto: atenção e LayerNorms congelados, e no lugar da MLP a soma das features desta camada, das features de camadas anteriores e de um nó de erro.", "Illustration of one layer of the replacement model: attention and LayerNorms frozen, and in place of the MLP the sum of this layer’s features, earlier layers’ features and an error node.") }, host);
+      s("defs", {}, svg).innerHTML = '<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--ink2)"/></marker>';
+      // u = ao longo do caminho; v = para o lado (negativo: features; positivo: atalho residual)
+      const U = V ? { in: 34, at: 86, a1: 140, l1: 190, h: 244, m: 318, a2: 392, l2: 442, out: 500 } : { in: 34, at: 122, a1: 196, l1: 270, h: 342, m: 446, a2: 550, l2: 624, out: 708 };
+      const M0 = V ? 92 : 178, SK = V ? 70 : 50, FV = V ? 84 : 104;
+      const P = (u, v) => (V ? [M0 - v, u] : [u, M0 + v]);
+      const line = (pts, o) => s("path", Object.assign({ d: "M" + pts.map((p) => p.join(" ")).join(" L"), fill: "none", stroke: "var(--ink2)", "stroke-width": 1.5, "marker-end": "url(#ar)" }, o || {}), svg);
+      const BW = V ? 96 : 78, BH = V ? 30 : 34, half = V ? BH / 2 : BW / 2, MW = V ? 96 : 96, mhalf = V ? BH / 2 : MW / 2;
+      const flow = (u1, u2) => line([P(u1, 0), P(u2, 0)]);
+      flow(U.in + (V ? 8 : 26), U.at - half); flow(U.at + half, U.a1 - 9); flow(U.a1 + 9, U.l1 - half); flow(U.l1 + half, U.m - mhalf);
+      flow(U.m + mhalf, U.a2 - 9); flow(U.a2 + 9, U.l2 - half); flow(U.l2 + half, U.out - (V ? 14 : 26));
+      // atalhos residuais
+      line([P(U.in + (V ? 18 : 32), 0), P(U.in + (V ? 18 : 32), SK), P(U.a1, SK), P(U.a1, 9)]);
+      line([P(U.h, 0), P(U.h, SK), P(U.a2, SK), P(U.a2, 9)]);
+      const box = (u, w, label, frozen) => {
+        const [x, y] = P(u, 0), bw = V ? BW : w;
+        s("rect", { x: x - bw / 2, y: y - BH / 2, width: bw, height: BH, rx: 6, fill: "var(--surface)", stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": frozen ? "5 4" : null }, svg);
+        s("text", { x, y: y + 4, "text-anchor": "middle", text: label }, svg);
+      };
+      const plus = (u) => { const [x, y] = P(u, 0); s("circle", { cx: x, cy: y, r: 9, fill: "var(--surface)", stroke: "var(--ink2)", "stroke-width": 1.5 }, svg); s("text", { x, y: y + 4, "text-anchor": "middle", text: "+" }, svg); };
+      box(U.at, BW, T("Atenção", "Attention"), true); box(U.l1, BW, "LayerNorm", true); box(U.l2, BW, "LayerNorm", true);
+      plus(U.a1); plus(U.a2);
+      const [mx, my] = P(U.m, 0), mw = V ? BW : MW;
+      s("rect", { x: mx - mw / 2, y: my - BH / 2, width: mw, height: BH, rx: 6, fill: "var(--surface)", stroke: "var(--feat)", "stroke-width": 2.5 }, svg);
+      s("text", { class: "cap", x: mx, y: my + 4, "text-anchor": "middle", text: T("soma", "sum") }, svg);
+      const [hx, hy] = P(U.h, 0);
+      s("circle", { cx: hx, cy: hy, r: 4, fill: "var(--ink2)" }, svg);
+      const io = (u, lab) => { const [x, y] = P(u, 0); s("text", { class: "cap", x: V ? x : x - 26, y: V ? y - 4 : y + 4, "text-anchor": V ? "middle" : "start", text: lab }, svg); };
+      io(U.in, T("entrada", "input")); 
+      { const [x, y] = P(U.out, 0); s("text", { class: "cap", x: V ? x : x - 22, y: V ? y + 12 : y + 4, "text-anchor": V ? "middle" : "start", text: T("saída", "output") }, svg); }
+      // quem escreve no lugar da MLP
+      const D = V ? 62 : 104;
+      const items = [
+        { u: U.m - D, kind: "feat", lab: T(["features", "desta camada"], ["this layer’s", "features"]) },
+        { u: U.m, kind: "prev", lab: V ? T(["features de", "camadas", "anteriores"], ["earlier", "layers’", "features"]) : T(["features de", "camadas anteriores"], ["earlier layers’", "features"]) },
+        { u: U.m + D, kind: "err", lab: T(["nó de erro"], ["error node"]) },
+      ];
+      items.forEach((it) => {
+        const [x, y] = P(it.u, -FV);
+        const [tx, ty] = V ? [mx + mw / 2, my + (it.u - U.m) * 0.18] : [mx + (it.u - U.m) * 0.3, my - BH / 2];
+        line([V ? [x - 12, y] : [x, y + 12], [tx, ty]]);
+        if (it.kind === "err") s("rect", { x: x - 8, y: y - 8, width: 16, height: 16, rx: 2, fill: "var(--surface)", stroke: "var(--err)", "stroke-width": 2.5, transform: `rotate(45 ${x} ${y})` }, svg);
+        else s("circle", { cx: x, cy: y, r: 9, fill: it.kind === "feat" ? "var(--feat)" : "var(--surface)", stroke: "var(--feat)", "stroke-width": 2.5 }, svg);
+        it.lab.forEach((ln, q) => s("text", V ? { x: x + 16, y: y + 4 + (q - (it.lab.length - 1) / 2) * 14, text: ln } : { x, y: y - 18 - (it.lab.length - 1 - q) * 14, "text-anchor": "middle", text: ln }, svg));
+      });
+      // leitura: de h para as features desta camada
+      const [fx, fy] = P(U.m - D, -FV);
+      line(V ? [[hx + 5, hy + 2], [fx - 6, fy - 11]] : [[hx + 2, hy - 5], [fx - 10, fy + 8]], { "stroke-dasharray": "2 3" });
+      const [lx, ly] = V ? [hx + 12, hy - 10] : [(hx + fx) / 2 - 16, (hy + fy) / 2 + 2];
+      s("text", { x: lx, y: ly, "text-anchor": V ? "start" : "end", text: T("leem aqui", "read here") }, svg);
+      // legenda
+      const gy = H - 14;
+      s("rect", { x: 4, y: gy - 11, width: 22, height: 14, rx: 3, fill: "none", stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
+      s("text", { x: 32, y: gy, text: T("congelado nos valores da frase", "frozen at the sentence’s values") }, svg);
+      const g2 = V ? [4, gy - 22] : [250, gy];
+      s("circle", { cx: g2[0] + 11, cy: g2[1] - 4, r: 9, fill: "var(--surface)", stroke: "var(--ink2)", "stroke-width": 1.5 }, svg);
+      s("text", { x: g2[0] + 11, y: g2[1], "text-anchor": "middle", text: "+" }, svg);
+      s("text", { x: g2[0] + 28, y: g2[1], text: T("soma com o atalho residual", "added to the residual shortcut") }, svg);
+    });
   }
 
   // ---------------------------------------------------------------- 1. previsões
@@ -390,6 +456,7 @@
   async function main() {
     ilusNeuronios();
     ilusClt();
+    ilusSubst();
     let G, I, M;
     try { [G, I, M] = await Promise.all([load("graphs"), load("interventions"), load("metrics")]); }
     catch (e) {
