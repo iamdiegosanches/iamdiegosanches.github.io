@@ -16,6 +16,7 @@
     <nav aria-label="Seções">
       <a href="#responde">Resposta</a><a href="#problema">Problema</a><a href="#clt">CLT</a><a href="#grafo">Grafo</a><a href="#teste">Teste</a><a href="#confiar">Confiança</a><a href="#usar">Como usar</a>
     </nav>
+    <button id="idioma" class="ghost" type="button" aria-label="Switch to English">EN</button>
     <button id="tema" class="ghost" type="button" aria-label="Trocar entre tema claro e escuro">Tema</button>
   </div>
 </header>
@@ -81,7 +82,7 @@
   <p class="lead">Um grafo bonito pode estar errado. O teste é ir ao BERTimbau de verdade, zerar o que as features mais influentes escrevem e ver se a previsão muda. O controle zera a mesma quantidade de features ativas, sorteadas.</p>
   <div class="grid2">
     <figure class="card">
-      <figcaption><h3 id="int-titulo-1">…</h3><p class="how">Como ler: probabilidade da palavra prevista em três situações. O controle é a média dos sorteios.</p></figcaption>
+      <figcaption><h3 id="int-titulo-1">…</h3><p class="how">Como ler: probabilidade da palavra prevista em quatro situações. O controle é a média dos sorteios.</p></figcaption>
       <div class="pick small" id="pick-int" role="tablist" aria-label="Frase"></div>
       <div id="int-bars" class="wide"></div>
     </figure>
@@ -158,6 +159,7 @@ graph.save_html("paris.html")</code></pre>
   <p id="proveniencia" class="muted"></p>
 </footer>
 
+<script src="assets/i18n-en.js"></script>
 <script src="assets/circuit.js"></script>
 <script src="assets/site.js"></script>
 </body>

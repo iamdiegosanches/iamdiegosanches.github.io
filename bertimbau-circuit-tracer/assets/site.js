@@ -5,7 +5,17 @@
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
   const $ = (id) => document.getElementById(id);
-  const fmt = (x, d = 2) => Number(x).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  // ---------------------------------------------------------------- idioma
+  // ?lang=en ou ?lang=pt na URL, depois a escolha salva, depois o idioma do navegador.
+  const LANG = (function () {
+    let l = new URLSearchParams(location.search).get("lang");
+    try { if (l) localStorage.setItem("idioma", l); else l = localStorage.getItem("idioma"); } catch (e) {}
+    if (!l) l = (navigator.language || "pt").toLowerCase().startsWith("pt") ? "pt" : "en";
+    return l === "en" ? "en" : "pt";
+  })();
+  const EN = LANG === "en", LOC = EN ? "en-US" : "pt-BR";
+  const T = (pt, en) => (EN ? en : pt);
+  const fmt = (x, d = 2) => Number(x).toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
   const pct = (x, d = 0) => fmt(100 * x, d) + "%";
   const signed = (x, d = 2) => (x >= 0 ? "+" : "−") + fmt(Math.abs(x), d);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -42,6 +52,7 @@
       b.type = "button";
       b.setAttribute("role", "tab");
       b.textContent = t;
+      if (EN && GLOSS[t]) b.title = GLOSS[t];
       b.addEventListener("click", () => choose(i));
       el.appendChild(b);
       return b;
@@ -65,6 +76,41 @@
     el.innerHTML = '<div class="scroll"><table><thead><tr>' + head.map((h) => `<th>${h}</th>`).join("") + "</tr></thead><tbody>" + rows.map((r) => "<tr>" + r.map((c) => `<td>${c}</td>`).join("") + "</tr>").join("") + "</tbody></table></div>";
   }
 
+  // textos fixos da página: troca pelo inglês de assets/i18n-en.js, indexado pelo texto em português
+  (function staticText() {
+    const b = document.getElementById("idioma");
+    b.textContent = EN ? "PT" : "EN";
+    b.setAttribute("aria-label", EN ? "Mudar para português" : "Switch to English");
+    b.addEventListener("click", () => {
+      try { localStorage.setItem("idioma", EN ? "pt" : "en"); } catch (e) {}
+      const u = new URL(location.href);
+      u.searchParams.delete("lang");
+      location.replace(u.toString());
+    });
+    if (!EN) return;
+    document.documentElement.lang = "en";
+    const D = window.SITE_EN || {};
+    document.querySelectorAll("title, .skip, nav a, .eyebrow, h1, h2, h3, p.lead, p.how, p.note, p.cta a, p.links a, .tag, #clt-replay, summary, #limites strong, #limites li, .foot p:first-child, #aviso-smoke").forEach((e) => {
+      const en = D[e.innerHTML.trim()];
+      if (en) e.innerHTML = en;
+    });
+    const m = document.querySelector('meta[name="description"]');
+    if (m) m.content = "Attribution graphs for BERTimbau base, a Portuguese BERT, with cross-layer transcoders. See, layer by layer, where the word the model puts in the [MASK] comes from.";
+    document.querySelectorAll("pre code").forEach((c) => (c.innerHTML = c.innerHTML.replace(/pasta ou repo do HF/g, "folder or HF repo")));
+    document.querySelector("nav").setAttribute("aria-label", "Sections");
+    $("tema").textContent = "Theme";
+    $("tema").setAttribute("aria-label", "Switch between light and dark theme");
+  })();
+  // glosas em inglês das frases de exemplo (o modelo é de português)
+  const GLOSS = {
+    "A capital da França é [MASK].": "The capital of France is [MASK].",
+    "Tinha uma pedra no meio do [MASK].": "There was a stone in the middle of the [MASK]. (a line by the poet Drummond; expected: “road”)",
+    "O contrário de quente é [MASK].": "The opposite of hot is [MASK].",
+    "Segunda, terça, quarta, quinta e [MASK].": "Monday, Tuesday, Wednesday, Thursday and [MASK].",
+    "A capital da Argentina é [MASK].": "The capital of Argentina is [MASK].",
+  };
+  const gloss = (t) => (EN && GLOSS[t] ? `<span class="gloss">${esc(GLOSS[t])}</span>` : "");
+
   // ---------------------------------------------------------------- tema
   (function theme() {
     const root = document.documentElement;
@@ -82,12 +128,12 @@
     responsive(host, (cw) => {
       host.innerHTML = "";
       const narrow = cw < 620, W = narrow ? Math.min(cw, 340) : 720, H = narrow ? 470 : 250;
-      const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, style: `max-width:${W}px`, role: "img", "aria-label": "Ilustração: neurônios respondem a vários assuntos misturados; features, a um assunto cada." }, host);
+      const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, style: `max-width:${W}px`, role: "img", "aria-label": T("Ilustração: neurônios respondem a vários assuntos misturados; features, a um assunto cada.", "Illustration: neurons respond to several mixed topics; features, to one topic each.") }, host);
       const defs = s("defs", {}, svg);
       const pats = [["p-lin", '<path d="M0 6 L6 0" stroke="var(--ink)" stroke-width="1.6"/>'], ["p-dot", '<circle cx="3" cy="3" r="1.4" fill="var(--ink)"/>'], ["p-hor", '<path d="M0 3 H6" stroke="var(--ink)" stroke-width="1.6"/>']];
       pats.forEach(([id, body]) => { const p = s("pattern", { id, width: 6, height: 6, patternUnits: "userSpaceOnUse" }, defs); p.innerHTML = body; });
-      const fills = ["var(--ink2)", "url(#p-lin)", "url(#p-dot)", "url(#p-hor)"], names = ["capitais", "dias da semana", "pontuação", "negação"];
-      s("text", { class: "cap", x: 4, y: 18, text: "Neurônios: vários assuntos em cada um" }, svg);
+      const fills = ["var(--ink2)", "url(#p-lin)", "url(#p-dot)", "url(#p-hor)"], names = T(["capitais", "dias da semana", "pontuação", "negação"], ["capitals", "days of the week", "punctuation", "negation"]);
+      s("text", { class: "cap", x: 4, y: 18, text: T("Neurônios: vários assuntos em cada um", "Neurons: several topics in each") }, svg);
       const mix = [[0, 1, 2], [1, 3], [0, 2, 3], [2, 1], [3, 0, 1], [0, 3], [1, 2, 3], [2, 0]];
       mix.forEach((m, i) => {
         const x = 4 + (i % 4) * 78, y = 32 + Math.floor(i / 4) * 78, w = 62;
@@ -95,7 +141,7 @@
         s("rect", { x, y, width: w, height: w, fill: "none", stroke: "var(--ink2)", rx: 6 }, svg);
       });
       const fx = narrow ? 4 : 380, fy = narrow ? 222 : 0;
-      s("text", { class: "cap", x: fx, y: fy + 18, text: "Features: um assunto em cada (o esperado)" }, svg);
+      s("text", { class: "cap", x: fx, y: fy + 18, text: T("Features: um assunto em cada (o esperado)", "Features: one topic each (the expectation)") }, svg);
       names.forEach((n, k) => {
         const x = fx + 32 + k * (narrow ? 76 : 84), y = fy + 66, words = n.split(" ");
         s("circle", { cx: x, cy: y, r: 26, fill: fills[k], stroke: "var(--feat)", "stroke-width": 4 }, svg);
@@ -128,12 +174,12 @@
       mlps = []; feats = [];
       const W = Math.min(cw, 760), narrow = W < 520, ROW = 26, TOP = 34, H = TOP + L * ROW + 8;
       const LAB = 66, MW = narrow ? 56 : 150, FX = LAB + MW + (narrow ? 26 : 70), GAP = (W - FX - 14) / (L - 1);
-      const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Ilustração: as 12 MLPs do BERTimbau são trocadas por features que leem em uma camada e escrevem naquela e nas seguintes." }, host);
+      const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": T("Ilustração: as 12 MLPs do BERTimbau são trocadas por features que leem em uma camada e escrevem naquela e nas seguintes.", "Illustration: BERTimbau’s 12 MLPs are replaced by features that read in one layer and write to that layer and the following ones.") }, host);
       const y = (l) => TOP + (L - 1 - l) * ROW + ROW / 2;
       s("text", { class: "cap", x: LAB, y: 18, text: "MLPs" }, svg);
-      s("text", { class: "cap", x: FX - 8, y: 18, text: "Features do CLT" }, svg);
+      s("text", { class: "cap", x: FX - 8, y: 18, text: T("Features do CLT", "CLT features") }, svg);
       for (let l = 0; l < L; l++) {
-        s("text", { x: 0, y: y(l) + 4, text: "camada " + l }, svg);
+        s("text", { x: 0, y: y(l) + 4, text: T("camada ", "layer ") + l }, svg);
         mlps.push(s("rect", { class: "clt-mlp", x: LAB, y: y(l) - 9, width: MW, height: 18, rx: 5, fill: "var(--ink2)" }, svg));
         s("line", { x1: FX - 12, x2: W - 2, y1: y(l) + ROW / 2, y2: y(l) + ROW / 2, stroke: "var(--grid)" }, svg);
       }
@@ -157,8 +203,8 @@
   function secPrevisoes(G) {
     picks($("pick-pred"), G.frases.map((f) => f.texto), (i) => {
       const f = G.frases[i];
-      $("pred-titulo").textContent = `Para esta frase, a aposta do BERTimbau é “${f.alvo}”, com ${pct(f.prob_alvo)} de probabilidade`;
-      $("pred-frase").innerHTML = maskHtml(f.texto);
+      $("pred-titulo").textContent = T(`Para esta frase, a aposta do BERTimbau é “${f.alvo}”, com ${pct(f.prob_alvo)} de probabilidade`, `For this sentence, BERTimbau’s guess is “${f.alvo}”, with ${pct(f.prob_alvo)} probability`);
+      $("pred-frase").innerHTML = maskHtml(f.texto) + gloss(f.texto);
       hbars($("pred-chart"), f.previsoes.slice(0, 8).map((p) => ({ name: p.token, v: p.prob, label: pct(p.prob, 1), cls: p.token === f.alvo ? "alvo" : "" })));
     });
   }
@@ -168,8 +214,8 @@
     let started = false;
     picks($("pick-grafo"), G.frases.map((f) => f.texto), (i) => {
       const f = G.frases[i], r = f.resumo;
-      $("grafo-titulo").textContent = `“${f.texto}” → ${f.alvo}: ${r.features_no_grafo} features sobram depois da poda, e ${pct(r.influencia_erros)} da influência passa por nós de erro`;
-      window.vista = BertimbauCircuit.mount($("grafo-view"), f, { autoplay: started, startAtEnd: false });
+      $("grafo-titulo").textContent = T(`“${f.texto}” → ${f.alvo}: ${r.features_no_grafo} features sobram depois da poda, e ${pct(r.influencia_erros)} da influência passa por nós de erro`, `“${f.texto}” → ${f.alvo}: ${r.features_no_grafo} features remain after pruning, and ${pct(r.influencia_erros)} of the influence flows through error nodes`);
+      window.vista = BertimbauCircuit.mount($("grafo-view"), f, { autoplay: started, startAtEnd: false, lang: LANG });
     });
     if ("IntersectionObserver" in window && !reduced) {
       const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !started) { started = true; window.vista.play(); io.disconnect(); } }), { threshold: 0.25 });
@@ -184,19 +230,19 @@
     const list = demo.length ? demo : I.frases.slice(0, 4);
     picks($("pick-int"), list.map((f) => f.texto), (i) => {
       const f = list[i], d = f.por_n[key];
-      $("int-titulo-1").textContent = `Desligar as ${N} features mais influentes leva “${f.alvo}” de ${pct(d.top.prob_antes)} para ${pct(d.top.prob_depois)}; desligar ${N} sorteadas deixa em ${pct(d.sorteio.prob_depois_media)}`;
+      $("int-titulo-1").textContent = T(`Desligar as ${N} features mais influentes leva “${f.alvo}” de ${pct(d.top.prob_antes)} para ${pct(d.top.prob_depois)}; desligar ${N} sorteadas deixa em ${pct(d.sorteio.prob_depois_media)}`, `Switching off the ${N} most influential features takes “${f.alvo}” from ${pct(d.top.prob_antes)} to ${pct(d.top.prob_depois)}; switching off ${N} random ones leaves it at ${pct(d.sorteio.prob_depois_media)}`);
       hbars($("int-bars"), [
-        { name: "antes", v: d.top.prob_antes, label: pct(d.top.prob_antes, 1), cls: "alvo" },
-        { name: `sem as ${N} mais influentes`, v: d.top.prob_depois, label: pct(d.top.prob_depois, 1), cls: "feat" },
-        { name: `sem as ${N} mais a favor`, v: d.a_favor.prob_depois, label: pct(d.a_favor.prob_depois, 1), cls: "favor" },
-        { name: `sem ${N} sorteadas (média)`, v: d.sorteio.prob_depois_media, label: pct(d.sorteio.prob_depois_media, 1), cls: "hollow" },
+        { name: T("antes", "before"), v: d.top.prob_antes, label: pct(d.top.prob_antes, 1), cls: "alvo" },
+        { name: T(`sem as ${N} mais influentes`, `without the ${N} most influential`), v: d.top.prob_depois, label: pct(d.top.prob_depois, 1), cls: "feat" },
+        { name: T(`sem as ${N} mais a favor`, `without the ${N} most in favour`), v: d.a_favor.prob_depois, label: pct(d.a_favor.prob_depois, 1), cls: "favor" },
+        { name: T(`sem ${N} sorteadas (média)`, `without ${N} random ones (mean)`), v: d.sorteio.prob_depois_media, label: pct(d.sorteio.prob_depois_media, 1), cls: "hollow" },
       ]);
       const after = d.top.top_depois.slice(0, 3).map(([t, p]) => `${esc(t)} (${pct(p)})`).join(", ");
-      $("int-bars").insertAdjacentHTML("beforeend", `<p class="muted" style="margin:12px 0 0">Depois de desligar as ${N} mais influentes, as previsões passam a ser: ${after}.</p>`);
+      $("int-bars").insertAdjacentHTML("beforeend", `<p class="muted" style="margin:12px 0 0">${T(`Depois de desligar as ${N} mais influentes, as previsões passam a ser`, `After switching off the ${N} most influential, the predictions become`)}: ${after}.</p>`);
     });
 
-    $("int-titulo-2").textContent = `Em ${sum.frases_em_que_top_caiu_mais_que_todos_os_sorteios} de ${I.n_frases} frases, desligar as ${N} features mais influentes derrubou o logit mais do que todos os ${R} sorteios`;
-    $("int-nota").textContent = `“Mais influentes” são as de maior influência sem sinal, que podem empurrar a favor ou contra a palavra. “Mais a favor” são as ${N} de maior contribuição positiva no grafo: desligá-las derrubou o logit em ${sum.frases_em_que_a_favor_derrubou_o_logit} de ${I.n_frases} frases (média de ${signed(sum.delta_logit_a_favor_media)}), contra ${sum.frases_em_que_top_derrubou_o_logit} de ${I.n_frases} para as mais influentes (média de ${signed(sum.delta_logit_top_media)}). A média dos sorteios foi ${signed(sum.delta_logit_sorteio_media)}.`;
+    $("int-titulo-2").textContent = T(`Em ${sum.frases_em_que_top_caiu_mais_que_todos_os_sorteios} de ${I.n_frases} frases, desligar as ${N} features mais influentes derrubou o logit mais do que todos os ${R} sorteios`, `In ${sum.frases_em_que_top_caiu_mais_que_todos_os_sorteios} of ${I.n_frases} sentences, switching off the ${N} most influential features lowered the logit more than all ${R} random draws`);
+    $("int-nota").textContent = T(`“Mais influentes” são as de maior influência sem sinal, que podem empurrar a favor ou contra a palavra. “Mais a favor” são as ${N} de maior contribuição positiva no grafo: desligá-las derrubou o logit em ${sum.frases_em_que_a_favor_derrubou_o_logit} de ${I.n_frases} frases (média de ${signed(sum.delta_logit_a_favor_media)}), contra ${sum.frases_em_que_top_derrubou_o_logit} de ${I.n_frases} para as mais influentes (média de ${signed(sum.delta_logit_top_media)}). A média dos sorteios foi ${signed(sum.delta_logit_sorteio_media)}.`, `“Most influential” means the largest unsigned influence, which may push for or against the word. “Most in favour” are the ${N} with the largest positive contribution in the graph: switching them off lowered the logit in ${sum.frases_em_que_a_favor_derrubou_o_logit} of ${I.n_frases} sentences (mean ${signed(sum.delta_logit_a_favor_media)}), against ${sum.frases_em_que_top_derrubou_o_logit} of ${I.n_frases} for the most influential (mean ${signed(sum.delta_logit_top_media)}). The mean of the random draws was ${signed(sum.delta_logit_sorteio_media)}.`);
     const rows = I.frases.map((f) => ({ f, a: f.por_n[key].a_favor.delta_logit, t: f.por_n[key].top.delta_logit, c: f.por_n[key].sorteio.delta_logit_media, sd: f.por_n[key].sorteio.delta_logit_dp })).sort((a, b) => a.t - b.t);
     const lo = Math.min.apply(null, rows.map((r) => Math.min(r.t, r.a, r.c - r.sd))), hi = Math.max.apply(null, rows.map((r) => Math.max(r.t, r.a, r.c + r.sd)).concat([0]));
     const host = $("int-dots"), t2 = $("int-titulo-2").textContent;
@@ -204,10 +250,10 @@
     responsive(host, (W) => {
       const RH = 34, PADL = 4, PADR = 14, TOP = 26, H = TOP + rows.length * RH + 6, chars = Math.floor((W - 10) / 6.4);
       const x = (v) => PADL + ((v - lo) / (hi - lo || 1)) * (W - PADL - PADR);
-      host.innerHTML = `<div class="legend"><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="var(--feat)"/></svg>${N} mais influentes</span><span><svg width="14" height="14"><rect x="2.5" y="2.5" width="9" height="9" rx="1.5" fill="var(--pos)"/></svg>${N} mais a favor</span><span><svg width="14" height="14"><polygon points="7,1 13,7 7,13 1,7" fill="var(--surface)" stroke="var(--ink2)" stroke-width="2"/></svg>${N} sorteadas (média ± desvio-padrão)</span></div>`;
+      host.innerHTML = `<div class="legend"><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="var(--feat)"/></svg>${N} ${T("mais influentes", "most influential")}</span><span><svg width="14" height="14"><rect x="2.5" y="2.5" width="9" height="9" rx="1.5" fill="var(--pos)"/></svg>${N} ${T("mais a favor", "most in favour")}</span><span><svg width="14" height="14"><polygon points="7,1 13,7 7,13 1,7" fill="var(--surface)" stroke="var(--ink2)" stroke-width="2"/></svg>${N} ${T("sorteadas (média ± desvio-padrão)", "random (mean ± standard deviation)")}</span></div>`;
       const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": t2 }, host);
       s("line", { class: "axis", x1: x(0), x2: x(0), y1: TOP - 6, y2: H }, svg);
-      s("text", { x: x(0), y: 12, "text-anchor": "end", text: "variação do logit: 0" }, svg);
+      s("text", { x: x(0), y: 12, "text-anchor": "end", text: T("variação do logit: 0", "change in logit: 0") }, svg);
       s("text", { x: x(lo), y: 12, text: fmt(lo, 1) }, svg);
       rows.forEach((r, i) => {
         const y = TOP + i * RH + 24, g = s("g", { tabindex: 0 }, svg);
@@ -219,10 +265,10 @@
         s("rect", { x: x(r.a) - 5, y: y - 5, width: 10, height: 10, rx: 1.5, fill: "var(--pos)", stroke: "var(--surface)", "stroke-width": 2 }, g);
         s("circle", { cx: x(r.t), cy: y, r: 5.5, fill: "var(--feat)", stroke: "var(--surface)", "stroke-width": 2 }, g);
         s("rect", { x: 0, y: y - 24, width: W, height: RH, fill: "transparent" }, g);
-        hoverTip(g, `<b>${esc(r.f.texto)}</b><br>previsão: ${esc(r.f.alvo)}<br>${N} mais influentes: ${signed(r.t)}<br>${N} mais a favor: ${signed(r.a)}<br>${N} sorteadas: ${signed(r.c)} ± ${fmt(r.sd)}`);
+        hoverTip(g, T(`<b>${esc(r.f.texto)}</b><br>previsão: ${esc(r.f.alvo)}<br>${N} mais influentes: ${signed(r.t)}<br>${N} mais a favor: ${signed(r.a)}<br>${N} sorteadas: ${signed(r.c)} ± ${fmt(r.sd)}`, `<b>${esc(r.f.texto)}</b><br>prediction: ${esc(r.f.alvo)}<br>${N} most influential: ${signed(r.t)}<br>${N} most in favour: ${signed(r.a)}<br>${N} random: ${signed(r.c)} ± ${fmt(r.sd)}`));
       });
     });
-    table($("int-table"), ["Frase", "Previsão", `Δ logit, ${N} mais influentes`, `Δ logit, ${N} mais a favor`, `Δ logit, ${N} sorteadas`, "p antes", "p depois (mais influentes)"],
+    table($("int-table"), T(["Frase", "Previsão", `Δ logit, ${N} mais influentes`, `Δ logit, ${N} mais a favor`, `Δ logit, ${N} sorteadas`, "p antes", "p depois (mais influentes)"], ["Sentence", "Prediction", `Δ logit, ${N} most influential`, `Δ logit, ${N} most in favour`, `Δ logit, ${N} random`, "p before", "p after (most influential)"]),
       rows.map((r) => [esc(r.f.texto), esc(r.f.alvo), signed(r.t), signed(r.a), `${signed(r.c)} ± ${fmt(r.sd)}`, pct(r.f.por_n[key].top.prob_antes), pct(r.f.por_n[key].top.prob_depois)]));
     return { N, key, R };
   }
@@ -233,9 +279,9 @@
     responsive(host, (W) => drawLine(host, series, xs, title, W));
   }
   function drawLine(host, series, xs, title, W) {
-    const H = 280, L = 40, R = 46, T = 14, B = 34;
+    const H = 280, L = 40, R = 46, TP = 14, B = 34;
     const max = Math.max.apply(null, series.flatMap((q) => q.v)) * 1.12 || 1;
-    const X = (i) => L + (i / (xs.length - 1 || 1)) * (W - L - R), Y = (v) => T + (1 - v / max) * (H - T - B);
+    const X = (i) => L + (i / (xs.length - 1 || 1)) * (W - L - R), Y = (v) => TP + (1 - v / max) * (H - TP - B);
     host.innerHTML = series.length > 1 ? '<div class="legend">' + series.map((q) => `<span><svg width="22" height="12"><line x1="0" y1="6" x2="22" y2="6" stroke="${q.color}" stroke-width="2"/>${q.square ? `<rect x="7" y="2" width="8" height="8" fill="${q.color}"/>` : `<circle cx="11" cy="6" r="4" fill="${q.color}"/>`}</svg>${q.name}</span>`).join("") + "</div>" : "";
     const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": title }, host);
     const ticks = 4;
@@ -245,16 +291,16 @@
       s("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", text: fmt(v, 2) }, svg);
     }
     xs.forEach((l, i) => s("text", { x: X(i), y: H - B + 16, "text-anchor": "middle", text: l }, svg));
-    s("text", { x: (L + W - R) / 2, y: H - 2, "text-anchor": "middle", text: "camada" }, svg);
+    s("text", { x: (L + W - R) / 2, y: H - 2, "text-anchor": "middle", text: T("camada", "layer") }, svg);
     series.forEach((q) => {
       s("path", { d: q.v.map((v, i) => (i ? "L" : "M") + X(i) + "," + Y(v)).join(" "), fill: "none", stroke: q.color, "stroke-width": 2, "stroke-linejoin": "round" }, svg);
       q.v.forEach((v, i) => (q.square ? s("rect", { x: X(i) - 4, y: Y(v) - 4, width: 8, height: 8, fill: q.color, stroke: "var(--surface)", "stroke-width": 1.5 }, svg) : s("circle", { cx: X(i), cy: Y(v), r: 4.5, fill: q.color, stroke: "var(--surface)", "stroke-width": 1.5 }, svg)));
       s("text", { class: "lab", x: X(xs.length - 1) + 9, y: Y(q.v[q.v.length - 1]) + 4, text: q.name }, svg);
     });
-    const cross = s("line", { class: "axis", y1: T, y2: H - B, opacity: 0 }, svg);
+    const cross = s("line", { class: "axis", y1: TP, y2: H - B, opacity: 0 }, svg);
     xs.forEach((l, i) => {
-      const hit = s("rect", { x: X(i) - (W - L - R) / xs.length / 2, y: T, width: (W - L - R) / xs.length, height: H - T - B, fill: "transparent", tabindex: 0 }, svg);
-      const html = `<b>camada ${l}</b><br>` + series.map((q) => `${q.name}: ${fmt(q.v[i], 3)}`).join("<br>");
+      const hit = s("rect", { x: X(i) - (W - L - R) / xs.length / 2, y: TP, width: (W - L - R) / xs.length, height: H - TP - B, fill: "transparent", tabindex: 0 }, svg);
+      const html = `<b>${T("camada", "layer")} ${l}</b><br>` + series.map((q) => `${q.name}: ${fmt(q.v[i], 3)}`).join("<br>");
       hoverTip(hit, html);
       const on = () => { cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("opacity", 1); };
       hit.addEventListener("mouseenter", on);
@@ -268,34 +314,34 @@
     const names = Object.keys(M.modelos), clt = M.modelos.CLT, plt = M.modelos.PLT;
     const layers = clt.por_camada.map((r) => r.camada);
     const series = names.map((n) => ({ name: n, v: M.modelos[n].por_camada.map((r) => r.fvu_sem_especiais), color: n === "CLT" ? "var(--s1)" : "var(--s2)", square: n !== "CLT" }));
-    let t = `O CLT deixa de explicar, em média, ${pct(clt.fvu_medio_sem_especiais)} da variância da saída das MLPs`;
+    let t = T(`O CLT deixa de explicar, em média, ${pct(clt.fvu_medio_sem_especiais)} da variância da saída das MLPs`, `On average, the CLT leaves ${pct(clt.fvu_medio_sem_especiais)} of the variance of the MLP outputs unexplained`);
     if (plt) {
       const a = clt.fvu_medio_sem_especiais, b = plt.fvu_medio_sem_especiais;
-      t = a < b ? `O CLT reconstrói melhor que o PLT: FVU médio de ${fmt(a, 3)} contra ${fmt(b, 3)}` : `O PLT reconstrói melhor que o CLT: FVU médio de ${fmt(b, 3)} contra ${fmt(a, 3)}`;
+      t = a < b ? T(`O CLT reconstrói melhor que o PLT: FVU médio de ${fmt(a, 3)} contra ${fmt(b, 3)}`, `The CLT reconstructs better than the PLT: mean FVU of ${fmt(a, 3)} against ${fmt(b, 3)}`) : T(`O PLT reconstrói melhor que o CLT: FVU médio de ${fmt(b, 3)} contra ${fmt(a, 3)}`, `The PLT reconstructs better than the CLT: mean FVU of ${fmt(b, 3)} against ${fmt(a, 3)}`);
     }
     $("fvu-titulo").textContent = t;
     lineChart($("fvu-chart"), series, layers, t);
-    const head = ["Camada"].concat(names.flatMap((n) => [`FVU ${n}`, `FVU ${n}, com [CLS] e [SEP]`, `L0 ${n}`, `Mortas ${n}`]));
+    const head = [T("Camada", "Layer")].concat(names.flatMap((n) => [`FVU ${n}`, T(`FVU ${n}, com [CLS] e [SEP]`, `FVU ${n}, with [CLS] and [SEP]`), `L0 ${n}`, T(`Mortas ${n}`, `Dead ${n}`)]));
     table($("fvu-table"), head, layers.map((l, i) => [l].concat(names.flatMap((n) => { const r = M.modelos[n].por_camada[i]; return [fmt(r.fvu_sem_especiais, 3), fmt(r.fvu, 3), fmt(r.l0, 1), pct(r.mortas_pct / 100, 1)]; }))));
 
     const f = clt.troca_das_mlps_sem_erro, base = M.baseline_media;
-    let ft = `Trocando todas as MLPs pelo CLT, a palavra mais provável se mantém em ${pct(f.top1)} dos [MASK]`;
-    ft += plt ? ` (PLT: ${pct(plt.troca_das_mlps_sem_erro.top1)}; trocando pela média: ${pct(base.top1)})` : ` (trocando pela média: ${pct(base.top1)})`;
+    let ft = T(`Trocando todas as MLPs pelo CLT, a palavra mais provável se mantém em ${pct(f.top1)} dos [MASK]`, `With all MLPs swapped for the CLT, the most likely word stays the same in ${pct(f.top1)} of the [MASK] positions`);
+    ft += plt ? ` (PLT: ${pct(plt.troca_das_mlps_sem_erro.top1)}; ${T("trocando pela média", "swapping for the mean")}: ${pct(base.top1)})` : ` (${T("trocando pela média", "swapping for the mean")}: ${pct(base.top1)})`;
     $("fid-titulo").textContent = ft;
     const bars = names.map((n) => ({ name: n, v: M.modelos[n].troca_das_mlps_sem_erro.top1, label: pct(M.modelos[n].troca_das_mlps_sem_erro.top1, 1), cls: n === "CLT" ? "s1" : "s2" }));
-    bars.push({ name: "MLPs → média", v: base.top1, label: pct(base.top1, 1), cls: "hollow" });
+    bars.push({ name: T("MLPs → média", "MLPs → mean"), v: base.top1, label: pct(base.top1, 1), cls: "hollow" });
     hbars($("fid-chart"), bars);
     $("fid-chart").querySelectorAll(".hbar.s1 .track i").forEach((e) => (e.style.background = "var(--s1)"));
     $("fid-chart").querySelectorAll(".hbar.s2 .track i").forEach((e) => (e.style.background = "var(--s2)"));
-    let kpi = '<div class="kpi">' + names.map((n) => `<span><b>${fmt(M.modelos[n].troca_das_mlps_sem_erro.kl, 2)}</b>KL com o ${n}</span>`).join("") + `<span><b>${fmt(base.kl, 2)}</b>KL com a média</span></div>`;
-    kpi += `<p class="muted" style="margin:14px 0 0">KL entre a distribuição original e a do modelo com as MLPs trocadas (zero = idênticas), em ${f.n_mask.toLocaleString("pt-BR")} posições de [MASK]. `;
-    if (plt) kpi += `O CLT tem ${fmt(clt.n_parametros / plt.n_parametros, 1)} vezes mais parâmetros que o PLT (${fmt(clt.n_parametros / 1e6, 0)} M contra ${fmt(plt.n_parametros / 1e6, 0)} M); a comparação fixa o número de features, o k e os tokens de treino, e não o tamanho.`;
+    let kpi = '<div class="kpi">' + names.map((n) => `<span><b>${fmt(M.modelos[n].troca_das_mlps_sem_erro.kl, 2)}</b>${T("KL com o", "KL with the")} ${n}</span>`).join("") + `<span><b>${fmt(base.kl, 2)}</b>${T("KL com a média", "KL with the mean")}</span></div>`;
+    kpi += `<p class="muted" style="margin:14px 0 0">${T("KL entre a distribuição original e a do modelo com as MLPs trocadas (zero = idênticas), em", "KL between the original distribution and that of the model with the MLPs swapped (zero = identical), over")} ${f.n_mask.toLocaleString(LOC)} ${T("posições de [MASK]", "[MASK] positions")}. `;
+    if (plt) kpi += T(`O CLT tem ${fmt(clt.n_parametros / plt.n_parametros, 1)} vezes mais parâmetros que o PLT (${fmt(clt.n_parametros / 1e6, 0)} M contra ${fmt(plt.n_parametros / 1e6, 0)} M); a comparação fixa o número de features, o k e os tokens de treino, e não o tamanho.`, `The CLT has ${fmt(clt.n_parametros / plt.n_parametros, 1)} times as many parameters as the PLT (${fmt(clt.n_parametros / 1e6, 0)} M against ${fmt(plt.n_parametros / 1e6, 0)} M); the comparison fixes the number of features, k and the training tokens, not the size.`);
     $("fid-kl").innerHTML = kpi + "</p>";
 
     // influência dos nós de erro
     const pts = I.frases.map((x) => ({ v: x.influencia_erros, t: x.texto })).sort((a, b) => a.v - b.v);
     const med = pts.length % 2 ? pts[(pts.length - 1) / 2].v : (pts[pts.length / 2 - 1].v + pts[pts.length / 2].v) / 2;
-    const et = `Em mediana, ${pct(med)} da influência de um grafo passa por nós de erro (de ${pct(pts[0].v)} a ${pct(pts[pts.length - 1].v)} nas ${pts.length} frases)`;
+    const et = T(`Em mediana, ${pct(med)} da influência de um grafo passa por nós de erro (de ${pct(pts[0].v)} a ${pct(pts[pts.length - 1].v)} nas ${pts.length} frases)`, `At the median, ${pct(med)} of a graph’s influence flows through error nodes (from ${pct(pts[0].v)} to ${pct(pts[pts.length - 1].v)} across the ${pts.length} sentences)`);
     $("err-titulo").textContent = et;
     const host = $("err-chart");
     host.className = "chart";
@@ -307,11 +353,11 @@
       (W < 480 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).forEach((v) => { s("line", { class: "grid", x1: X(v), x2: X(v), y1: Y - 22, y2: Y + 20 }, svg); s("text", { x: X(v), y: Y + 38, "text-anchor": v === 0 ? "start" : v === 1 ? "end" : "middle", text: pct(v) }, svg); });
       s("line", { x1: X(med), x2: X(med), y1: Y - 34, y2: Y + 20, stroke: "var(--ink)", "stroke-width": 2 }, svg);
       const right = X(med) < W - 110;
-      s("text", { class: "lab", x: X(med) + (right ? 6 : -6), y: Y - 26, "text-anchor": right ? "start" : "end", text: "mediana " + pct(med) }, svg);
+      s("text", { class: "lab", x: X(med) + (right ? 6 : -6), y: Y - 26, "text-anchor": right ? "start" : "end", text: T("mediana ", "median ") + pct(med) }, svg);
       pts.forEach((p, i) => {
         const x = X(p.v), y = Y + ((i % 3) - 1) * 11;
         const d = s("polygon", { points: `${x},${y - 6} ${x + 6},${y} ${x},${y + 6} ${x - 6},${y}`, fill: "var(--surface)", stroke: "var(--err)", "stroke-width": 2, tabindex: 0 }, svg);
-        hoverTip(d, `<b>${esc(p.t)}</b><br>influência por nós de erro: ${pct(p.v, 1)}`);
+        hoverTip(d, T(`<b>${esc(p.t)}</b><br>influência por nós de erro: ${pct(p.v, 1)}`, `<b>${esc(p.t)}</b><br>influence through error nodes: ${pct(p.v, 1)}`));
       });
     });
 
@@ -319,15 +365,15 @@
     const key = info.key, N = info.N, fails = [];
     I.frases.forEach((x) => {
       const d = x.por_n[key];
-      if (d.top.delta_logit >= d.sorteio.delta_logit_media) fails.push({ x, why: `Desligar as ${N} features mais influentes mudou o logit em ${signed(d.top.delta_logit)}, menos do que a média dos sorteios (${signed(d.sorteio.delta_logit_media)}). Aqui o grafo não apontou as features que importam.` });
-      else if (!d.top_maior_que_todos_os_sorteios) fails.push({ x, why: `Pelo menos um dos ${info.R} sorteios derrubou o logit tanto quanto as ${N} features mais influentes (${signed(d.top.delta_logit)}; pior sorteio: ${signed(d.sorteio.delta_logit_min)}).` });
+      if (d.top.delta_logit >= d.sorteio.delta_logit_media) fails.push({ x, why: T(`Desligar as ${N} features mais influentes mudou o logit em ${signed(d.top.delta_logit)}, menos do que a média dos sorteios (${signed(d.sorteio.delta_logit_media)}). Aqui o grafo não apontou as features que importam.`, `Switching off the ${N} most influential features changed the logit by ${signed(d.top.delta_logit)}, less than the mean of the random draws (${signed(d.sorteio.delta_logit_media)}). Here the graph did not point to the features that matter.`) });
+      else if (!d.top_maior_que_todos_os_sorteios) fails.push({ x, why: T(`Pelo menos um dos ${info.R} sorteios derrubou o logit tanto quanto as ${N} features mais influentes (${signed(d.top.delta_logit)}; pior sorteio: ${signed(d.sorteio.delta_logit_min)}).`, `At least one of the ${info.R} random draws lowered the logit as much as the ${N} most influential features (${signed(d.top.delta_logit)}; worst draw: ${signed(d.sorteio.delta_logit_min)}).`) });
     });
     const worst = I.frases.slice().sort((a, b) => b.influencia_erros - a.influencia_erros)[0];
-    fails.push({ x: worst, why: `É a frase em que o transcoder explica menos: ${pct(worst.influencia_erros)} da influência sobre a previsão passa por nós de erro.` });
+    fails.push({ x: worst, why: T(`É a frase em que o transcoder explica menos: ${pct(worst.influencia_erros)} da influência sobre a previsão passa por nós de erro.`, `This is the sentence the transcoder explains least: ${pct(worst.influencia_erros)} of the influence on the prediction flows through error nodes.`) });
     const wrong = G.frases.find((g) => /Argentina/.test(g.texto));
-    $("falha-titulo").textContent = `Onde o método falhou: ${fails.length} ${fails.length === 1 ? "caso" : "casos"} entre as ${I.n_frases} frases do experimento`;
+    $("falha-titulo").textContent = T(`Onde o método falhou: ${fails.length} ${fails.length === 1 ? "caso" : "casos"} entre as ${I.n_frases} frases do experimento`, `Where the method failed: ${fails.length} ${fails.length === 1 ? "case" : "cases"} among the ${I.n_frases} sentences of the experiment`);
     $("falhas").innerHTML = fails.slice(0, 6).map((q) => `<div class="fail"><q>${esc(q.x.texto)}</q> → ${esc(q.x.alvo)}<p>${q.why}</p></div>`).join("") +
-      (wrong ? `<div class="fail"><q>${esc(wrong.texto)}</q> → ${esc(wrong.alvo)}<p>Este caso é diferente: quem erra é o BERTimbau, que responde “${esc(wrong.alvo)}”. O grafo explica a resposta dada, e não a resposta certa.</p></div>` : "");
+      (wrong ? `<div class="fail"><q>${esc(wrong.texto)}</q> → ${esc(wrong.alvo)}<p>${T(`Este caso é diferente: quem erra é o BERTimbau, que responde “${esc(wrong.alvo)}”. O grafo explica a resposta dada, e não a resposta certa.`, `This case is different: the one that gets it wrong is BERTimbau, which answers “${esc(wrong.alvo)}” (the capital is Buenos Aires). The graph explains the answer given, not the right answer.`)}</p></div>` : "");
   }
 
   // ---------------------------------------------------------------- carga
@@ -344,7 +390,7 @@
     catch (e) {
       const w = $("aviso-smoke");
       w.hidden = false;
-      w.textContent = "Não consegui carregar os dados (docs/data/*.json). Se abriu o arquivo direto do disco, sirva a pasta com: python -m http.server -d docs";
+      w.textContent = T("Não consegui carregar os dados (docs/data/*.json). Se abriu o arquivo direto do disco, sirva a pasta com: python -m http.server -d docs", "Could not load the data (docs/data/*.json). If you opened the file straight from disk, serve the folder with: python -m http.server -d docs");
       return;
     }
     if (G.smoke || I.smoke || M.smoke) $("aviso-smoke").hidden = false;
@@ -352,7 +398,7 @@
     secGrafo(G);
     const info = secTeste(I, G);
     secConfianca(M, I, G, info);
-    $("proveniencia").textContent = `Dados gerados pelos scripts do repositório. Grafos: ${G.gerado_em} (${G.checkpoint}, seed ${G.seed}). Intervenções: ${I.gerado_em} (seed ${I.seed}, ${I.sorteios_por_frase} sorteios por frase). Métricas: ${M.gerado_em} (${M.validacao.documentos} documentos de validação).`;
+    $("proveniencia").textContent = T(`Dados gerados pelos scripts do repositório. Grafos: ${G.gerado_em} (${G.checkpoint}, seed ${G.seed}). Intervenções: ${I.gerado_em} (seed ${I.seed}, ${I.sorteios_por_frase} sorteios por frase). Métricas: ${M.gerado_em} (${M.validacao.documentos} documentos de validação).`, `Data generated by the repository’s scripts. Graphs: ${G.gerado_em} (${G.checkpoint}, seed ${G.seed}). Interventions: ${I.gerado_em} (seed ${I.seed}, ${I.sorteios_por_frase} random draws per sentence). Metrics: ${M.gerado_em} (${M.validacao.documentos} validation documents).`);
     document.body.dataset.pronto = "1";
   }
   main();

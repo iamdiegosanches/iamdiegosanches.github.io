@@ -130,3 +130,7 @@ th { color: var(--ink2); font-weight: 500; }
 .clt-off { opacity: 0; }
 .clt-mlp.gone { opacity: .12; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+.gloss { display: block; font-size: 14px; color: var(--ink2); font-family: inherit; margin-top: 4px; }
+#idioma { min-width: 44px; }
+html[lang="en"] .num::before { content: "step "; }

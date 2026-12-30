@@ -8,7 +8,9 @@
 (function () {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
-  const fmt = (x, d = 2) => Number(x).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  let LANG = "pt";
+  const T = (pt, en) => (LANG === "en" ? en : pt);
+  const fmt = (x, d = 2) => Number(x).toLocaleString(LANG === "en" ? "en-US" : "pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
   const pct = (x, d = 1) => fmt(100 * x, d) + "%";
   const signed = (x, d = 2) => (x >= 0 ? "+" : "−") + fmt(Math.abs(x), d);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -27,12 +29,15 @@
 
   function mount(root, data, opts) {
     opts = Object.assign({ autoplay: false, startAtEnd: false, speed: 1 }, opts || {});
+    // idioma dos textos da interface: opts.lang ou o atributo lang da página ("pt" por padrão)
+    LANG = (opts.lang || document.documentElement.lang || "pt").toLowerCase().startsWith("en") ? "en" : "pt";
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     root.innerHTML = "";
     root.classList.add("bc-root");
     if (reduced) root.classList.add("bc-nomotion");
 
-    const L = data.n_camadas, T = data.tokens.length;
+    const FOR = T("a favor", "for"), AGAINST = T("contra", "against");
+    const L = data.n_camadas, NT = data.tokens.length;
     const STEP_OUT = L + 1, STEP_PRUNE = L + 2, LAST = STEP_PRUNE;
     const nodes = new Map();
     data.nos.forEach((n) => nodes.set(n.id, n));
@@ -46,26 +51,26 @@
     const stepOf = (n) => (n.tipo === "token" ? 0 : n.tipo === "saida" ? STEP_OUT : n.camada + 1);
 
     // ---------------------------------------------------------------- estrutura
-    if (data.smoke) el("div", { class: "bc-smoke", text: "SMOKE TEST: não é resultado. Este grafo vem de um transcoder de teste." }, root);
-    const sentence = el("div", { class: "bc-sentence", role: "group", "aria-label": "Frase, com cada palavra sombreada pela influência sobre a previsão" }, root);
+    if (data.smoke) el("div", { class: "bc-smoke", text: T("SMOKE TEST: não é resultado. Este grafo vem de um transcoder de teste.", "SMOKE TEST: not a result. This graph comes from a test transcoder.") }, root);
+    const sentence = el("div", { class: "bc-sentence", role: "group", "aria-label": T("Frase, com cada palavra sombreada pela influência sobre a previsão", "Sentence, each word shaded by its influence on the prediction") }, root);
     const legend = el("div", { class: "bc-legend" }, root);
     legend.innerHTML =
-      '<span><i class="bc-sw pos"></i>palavra a favor da previsão (+)</span>' +
-      '<span><i class="bc-sw neg"></i>palavra contra (−)</span>' +
+      '<span><i class="bc-sw pos"></i>' + T("palavra a favor da previsão (+)", "word supporting the prediction (+)") + '</span>' +
+      '<span><i class="bc-sw neg"></i>' + T("palavra contra (−)", "word against it (−)") + '</span>' +
       '<span><svg width="14" height="14"><rect x="1" y="3" width="12" height="8" rx="3" fill="var(--bc-tok)"/></svg>token</span>' +
       '<span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="var(--bc-feat)"/></svg>feature</span>' +
-      '<span><svg width="14" height="14"><polygon points="7,1 13,7 7,13 1,7" fill="none" stroke="var(--bc-err)" stroke-width="2" stroke-dasharray="3 2"/></svg>erro (o que o transcoder não reconstrói)</span>' +
-      '<span><svg width="14" height="14"><polygon points="7,1 12.5,4 12.5,10 7,13 1.5,10 1.5,4" fill="var(--bc-out)"/></svg>saída</span>' +
-      '<span><svg width="26" height="14"><line x1="1" y1="7" x2="25" y2="7" stroke="var(--bc-ink2)" stroke-width="2"/></svg>aresta positiva</span>' +
-      '<span><svg width="26" height="14"><line x1="1" y1="7" x2="25" y2="7" stroke="var(--bc-ink2)" stroke-width="2" stroke-dasharray="5 4"/></svg>aresta negativa</span>';
+      '<span><svg width="14" height="14"><polygon points="7,1 13,7 7,13 1,7" fill="none" stroke="var(--bc-err)" stroke-width="2" stroke-dasharray="3 2"/></svg>' + T("erro (o que o transcoder não reconstrói)", "error (what the transcoder fails to reconstruct)") + '</span>' +
+      '<span><svg width="14" height="14"><polygon points="7,1 12.5,4 12.5,10 7,13 1.5,10 1.5,4" fill="var(--bc-out)"/></svg>' + T("saída", "output") + '</span>' +
+      '<span><svg width="26" height="14"><line x1="1" y1="7" x2="25" y2="7" stroke="var(--bc-ink2)" stroke-width="2"/></svg>' + T("aresta positiva", "positive edge") + '</span>' +
+      '<span><svg width="26" height="14"><line x1="1" y1="7" x2="25" y2="7" stroke="var(--bc-ink2)" stroke-width="2" stroke-dasharray="5 4"/></svg>' + T("aresta negativa", "negative edge") + '</span>';
 
     const controls = el("div", { class: "bc-controls" }, root);
     const bPlay = el("button", { class: "bc-btn primary", type: "button" }, controls);
-    const bBack = el("button", { class: "bc-btn", type: "button", text: "◀ Voltar", "aria-label": "Voltar uma camada" }, controls);
-    const bNext = el("button", { class: "bc-btn", type: "button", text: "Avançar camada ▶", "aria-label": "Avançar uma camada" }, controls);
-    const bEnd = el("button", { class: "bc-btn", type: "button", text: "Pular para o fim" }, controls);
-    const speed = el("select", { class: "bc-speed", "aria-label": "Velocidade" }, controls);
-    [["0.5", "0,5×"], ["1", "1×"], ["2", "2×"]].forEach(([v, t]) => el("option", { value: v, text: t }, speed));
+    const bBack = el("button", { class: "bc-btn", type: "button", text: T("◀ Voltar", "◀ Back"), "aria-label": T("Voltar uma camada", "Back one layer") }, controls);
+    const bNext = el("button", { class: "bc-btn", type: "button", text: T("Avançar camada ▶", "Next layer ▶"), "aria-label": T("Avançar uma camada", "Forward one layer") }, controls);
+    const bEnd = el("button", { class: "bc-btn", type: "button", text: T("Pular para o fim", "Skip to the end") }, controls);
+    const speed = el("select", { class: "bc-speed", "aria-label": T("Velocidade", "Speed") }, controls);
+    [["0.5", T("0,5×", "0.5×")], ["1", "1×"], ["2", "2×"]].forEach(([v, t]) => el("option", { value: v, text: t }, speed));
     speed.value = String(opts.speed);
     const status = el("span", { class: "bc-status", "aria-live": "polite" }, controls);
     const progress = el("div", { class: "bc-progress" }, root);
@@ -82,19 +87,19 @@
     // ---------------------------------------------------------------- geometria
     const GUT = 64, ROW = 40, TOP = 46, TOKH = 50;
     const avail = Math.max(260, scroll.clientWidth || (root.clientWidth || 900) - 340);
-    const COL = Math.max(44, Math.min(120, Math.floor((avail - GUT - 10) / T)));
-    const W = GUT + COL * T + 8, H = TOP + ROW * L + TOKH + 8;
+    const COL = Math.max(44, Math.min(120, Math.floor((avail - GUT - 10) / NT)));
+    const W = GUT + COL * NT + 8, H = TOP + ROW * L + TOKH + 8;
     const cx = (p) => GUT + COL * p + COL / 2;
     const cy = (l) => TOP + ROW * (L - 1 - l) + ROW / 2;
     const yTok = TOP + ROW * L + 20, yOut = 22;
-    const svg = el("svg", { class: "bc-svg draw", width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Grafo de atribuição da previsão “${data.alvo}”: posições no eixo horizontal, camadas no vertical.` }, scroll);
+    const svg = el("svg", { class: "bc-svg draw", width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": T(`Grafo de atribuição da previsão “${data.alvo}”: posições no eixo horizontal, camadas no vertical.`, `Attribution graph for the prediction “${data.alvo}”: positions on the horizontal axis, layers on the vertical.`) }, scroll);
     const gGrid = el("g", {}, svg), gStripe = el("g", {}, svg), gEdge = el("g", {}, svg), gGhost = el("g", {}, svg), gNode = el("g", {}, svg);
 
     for (let l = 0; l < L; l++) {
       el("line", { class: "rowline", x1: GUT - 6, x2: W - 4, y1: cy(l) + ROW / 2, y2: cy(l) + ROW / 2 }, gGrid);
-      el("text", { x: 6, y: cy(l) + 4, text: "camada " + l }, gGrid);
+      el("text", { x: 6, y: cy(l) + 4, text: T("camada ", "layer ") + l }, gGrid);
     }
-    el("text", { x: 6, y: yOut + 4, text: "saída" }, gGrid);
+    el("text", { x: 6, y: yOut + 4, text: T("saída", "output") }, gGrid);
     el("text", { x: 6, y: yTok + 4, text: "tokens" }, gGrid);
 
     // posição de cada nó dentro da célula (camada, posição)
@@ -155,10 +160,10 @@
     // nós
     const nodeEls = new Map();
     function describe(n) {
-      if (n.tipo === "token") return `Token “${data.tokens[n.pos]}” (posição ${n.pos}). Contribuição para a previsão: ${signed(n.contribuicao)}.`;
-      if (n.tipo === "feature") return `Feature ${n.feature} da camada ${n.camada}, em “${data.tokens[n.pos]}”. Ativação ${fmt(n.ativacao)}; influência ${pct(n.influencia)}.`;
-      if (n.tipo === "erro") return `Erro da camada ${n.camada} em “${data.tokens[n.pos]}”: a parte da MLP que o transcoder não reconstrói. Influência ${pct(n.influencia)}.`;
-      return `Saída: previsão “${data.alvo}”, com probabilidade ${pct(data.prob_alvo)}.`;
+      if (n.tipo === "token") return T(`Token “${data.tokens[n.pos]}” (posição ${n.pos}). Contribuição para a previsão: ${signed(n.contribuicao)}.`, `Token “${data.tokens[n.pos]}” (position ${n.pos}). Contribution to the prediction: ${signed(n.contribuicao)}.`);
+      if (n.tipo === "feature") return T(`Feature ${n.feature} da camada ${n.camada}, em “${data.tokens[n.pos]}”. Ativação ${fmt(n.ativacao)}; influência ${pct(n.influencia)}.`, `Feature ${n.feature} of layer ${n.camada}, at “${data.tokens[n.pos]}”. Activation ${fmt(n.ativacao)}; influence ${pct(n.influencia)}.`);
+      if (n.tipo === "erro") return T(`Erro da camada ${n.camada} em “${data.tokens[n.pos]}”: a parte da MLP que o transcoder não reconstrói. Influência ${pct(n.influencia)}.`, `Error of layer ${n.camada} at “${data.tokens[n.pos]}”: the part of the MLP the transcoder fails to reconstruct. Influence ${pct(n.influencia)}.`);
+      return T(`Saída: previsão “${data.alvo}”, com probabilidade ${pct(data.prob_alvo)}.`, `Output: prediction “${data.alvo}”, with probability ${pct(data.prob_alvo)}.`);
     }
     nodes.forEach((n) => {
       const [x, y] = xy.get(n.id);
@@ -207,9 +212,9 @@
         b.type = "button";
         b.style.setProperty("--a", (0.15 + 0.85 * Math.abs(c) / maxC).toFixed(3));
         b.dataset.c = c;
-        const label = `${w.texto}: ${signed(c)} ${c >= 0 ? "a favor" : "contra"} a previsão “${data.alvo}”`;
+        const label = T(`${w.texto}: ${signed(c)} ${c >= 0 ? "a favor" : "contra"} a previsão “${data.alvo}”`, `${w.texto}: ${signed(c)} ${c >= 0 ? "for" : "against"} the prediction “${data.alvo}”`);
         b.addEventListener("click", () => selectWord(i));
-        b.addEventListener("mouseenter", (ev) => { if (state.step >= STEP_OUT) showTip(label + ". Clique para ver os caminhos que saem desta palavra.", ev); hoverWord(i); });
+        b.addEventListener("mouseenter", (ev) => { if (state.step >= STEP_OUT) showTip(label + T(". Clique para ver os caminhos que saem desta palavra.", ". Click to see the paths that leave this word."), ev); hoverWord(i); });
         b.addEventListener("mouseleave", () => { tip.classList.remove("on"); hoverWord(null); });
         b.dataset.label = label;
       }
@@ -278,13 +283,13 @@
       if (!n) {
         const w = state.selWord != null && wordEls[state.selWord];
         panel.innerHTML = w
-          ? `<span class="bc-kind">palavra</span><h4>${esc(w.w.texto)}</h4><dl class="kv"><dt>Contribuição</dt><dd>${signed(w.c)} (${w.c >= 0 ? "a favor" : "contra"})</dd></dl><p>Em destaque no grafo: os caminhos que saem desta palavra e chegam à saída.</p>`
-          : `<h4>Como ler</h4><p>Cada coluna é uma posição do texto e cada linha, uma camada. Os círculos são features do transcoder; a faixa acima de cada um mostra em quais camadas ele escreve.</p><p>Passe o mouse para destacar caminhos. Clique em uma feature para ver em que textos ela mais ativa, ou em uma palavra para ver por onde ela chega à previsão.</p>`;
+          ? `<span class="bc-kind">${T("palavra", "word")}</span><h4>${esc(w.w.texto)}</h4><dl class="kv"><dt>${T("Contribuição", "Contribution")}</dt><dd>${signed(w.c)} (${w.c >= 0 ? FOR : AGAINST})</dd></dl><p>${T("Em destaque no grafo: os caminhos que saem desta palavra e chegam à saída.", "Highlighted in the graph: the paths that leave this word and reach the output.")}</p>`
+          : T(`<h4>Como ler</h4><p>Cada coluna é uma posição do texto e cada linha, uma camada. Os círculos são features do transcoder; a faixa acima de cada um mostra em quais camadas ele escreve.</p><p>Passe o mouse para destacar caminhos. Clique em uma feature para ver em que textos ela mais ativa, ou em uma palavra para ver por onde ela chega à previsão.</p>`, `<h4>How to read</h4><p>Each column is a position in the text and each row is a layer. Circles are transcoder features; the stripe above each one shows which layers it writes to.</p><p>Hover to highlight paths. Click a feature to see the texts where it fires most, or a word to see how it reaches the prediction.</p>`);
         return;
       }
       if (n.tipo === "feature") {
         const max = Math.max.apply(null, n.escrita || [1]) || 1;
-        const bars = (n.escrita || []).map((w, l) => `<i title="camada ${l}: ${fmt(w)}" style="height:${(100 * w / max).toFixed(1)}%"></i>`).join("");
+        const bars = (n.escrita || []).map((w, l) => `<i title="${T("camada", "layer")} ${l}: ${fmt(w)}" style="height:${(100 * w / max).toFixed(1)}%"></i>`).join("");
         const ax = (n.escrita || []).map((_, l) => `<span>${l}</span>`).join("");
         const act = (n.posicoes_ativas || []).map(([p, a]) => `${esc(data.tokens[p])} (${fmt(a, 1)})`).join(", ");
         let ex = '<p>Exemplos de maior ativação não disponíveis neste arquivo.</p>';
@@ -293,35 +298,35 @@
         }
         panel.innerHTML =
           `<span class="bc-kind"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="var(--bc-feat)"/></svg>feature</span>` +
-          `<h4>Camada ${n.camada}, feature ${n.feature}</h4>` +
-          `<dl class="kv"><dt>Lida em</dt><dd>“${esc(data.tokens[n.pos])}” (posição ${n.pos})</dd><dt>Ativação</dt><dd>${fmt(n.ativacao)}</dd><dt>Influência</dt><dd>${pct(n.influencia)}</dd><dt>Ativa em</dt><dd>${act || "—"}</dd></dl>` +
-          `<p style="margin-bottom:0">Onde escreve (ativação × norma do decoder, por camada):</p><div class="bc-write" style="--n:${L}">${bars}</div><div class="bc-write-ax" style="--n:${L}">${ax}</div>` +
-          `<h4 style="margin-top:12px">Textos em que mais ativa</h4>${ex}`;
+          `<h4>${T("Camada", "Layer")} ${n.camada}, feature ${n.feature}</h4>` +
+          `<dl class="kv"><dt>${T("Lida em", "Read at")}</dt><dd>“${esc(data.tokens[n.pos])}” (${T("posição", "position")} ${n.pos})</dd><dt>${T("Ativação", "Activation")}</dt><dd>${fmt(n.ativacao)}</dd><dt>${T("Influência", "Influence")}</dt><dd>${pct(n.influencia)}</dd><dt>${T("Ativa em", "Active at")}</dt><dd>${act || "—"}</dd></dl>` +
+          `<p style="margin-bottom:0">${T("Onde escreve (ativação × norma do decoder, por camada):", "Where it writes (activation × decoder norm, per layer):")}</p><div class="bc-write" style="--n:${L}">${bars}</div><div class="bc-write-ax" style="--n:${L}">${ax}</div>` +
+          `<h4 style="margin-top:12px">${T("Textos em que mais ativa", "Texts where it fires most")}</h4>${ex}`;
       } else if (n.tipo === "erro") {
-        panel.innerHTML = `<span class="bc-kind">erro</span><h4>Camada ${n.camada}, em “${esc(data.tokens[n.pos])}”</h4><dl class="kv"><dt>Influência</dt><dd>${pct(n.influencia)}</dd><dt>Contribuição</dt><dd>${signed(n.contribuicao)}</dd></dl><p>É a diferença entre a saída real da MLP e a reconstrução do transcoder. O que passa por aqui não está explicado por features.</p>`;
+        panel.innerHTML = `<span class="bc-kind">${T("erro", "error")}</span><h4>${T("Camada", "Layer")} ${n.camada}, ${T("em", "at")} “${esc(data.tokens[n.pos])}”</h4><dl class="kv"><dt>${T("Influência", "Influence")}</dt><dd>${pct(n.influencia)}</dd><dt>${T("Contribuição", "Contribution")}</dt><dd>${signed(n.contribuicao)}</dd></dl><p>${T("É a diferença entre a saída real da MLP e a reconstrução do transcoder. O que passa por aqui não está explicado por features.", "The difference between the real MLP output and the transcoder reconstruction. Whatever flows through here is not explained by features.")}</p>`;
       } else if (n.tipo === "token") {
-        panel.innerHTML = `<span class="bc-kind">token</span><h4>${esc(data.tokens[n.pos])}</h4><dl class="kv"><dt>Posição</dt><dd>${n.pos}</dd><dt>Contribuição</dt><dd>${signed(n.contribuicao)} (${n.contribuicao >= 0 ? "a favor" : "contra"})</dd><dt>Influência</dt><dd>${pct(n.influencia)}</dd></dl>`;
+        panel.innerHTML = `<span class="bc-kind">token</span><h4>${esc(data.tokens[n.pos])}</h4><dl class="kv"><dt>${T("Posição", "Position")}</dt><dd>${n.pos}</dd><dt>${T("Contribuição", "Contribution")}</dt><dd>${signed(n.contribuicao)} (${n.contribuicao >= 0 ? FOR : AGAINST})</dd><dt>${T("Influência", "Influence")}</dt><dd>${pct(n.influencia)}</dd></dl>`;
       } else {
-        panel.innerHTML = `<span class="bc-kind">saída</span><h4>${esc(data.alvo)}</h4><dl class="kv"><dt>Probabilidade</dt><dd>${pct(data.prob_alvo)}</dd><dt>Projeção</dt><dd>${fmt(data.resumo.projecao_saida)}</dd></dl><p>O nó de saída é a projeção do último estado oculto no [MASK] sobre a direção que aumenta o logit desta palavra. É uma aproximação local: a cabeça de previsão do BERT não é linear.</p>`;
+        panel.innerHTML = `<span class="bc-kind">${T("saída", "output")}</span><h4>${esc(data.alvo)}</h4><dl class="kv"><dt>${T("Probabilidade", "Probability")}</dt><dd>${pct(data.prob_alvo)}</dd><dt>${T("Projeção", "Projection")}</dt><dd>${fmt(data.resumo.projecao_saida)}</dd></dl><p>${T("O nó de saída é a projeção do último estado oculto no [MASK] sobre a direção que aumenta o logit desta palavra. É uma aproximação local: a cabeça de previsão do BERT não é linear.", "The output node is the projection of the last hidden state at [MASK] onto the direction that raises this word’s logit. It is a local approximation: BERT’s prediction head is not linear.")}</p>`;
       }
     }
 
     // previsões e resumo
     const pmax = Math.max.apply(null, data.previsoes.map((p) => p.prob));
-    preds.innerHTML = "<h4>O que o BERTimbau prevê no [MASK]</h4>" + data.previsoes.slice(0, 5).map((p) => `<div class="bc-pred${p.token === data.alvo ? " target" : ""}"><span class="name">${esc(p.token)}</span><span class="bar"><i data-w="${(100 * p.prob / pmax).toFixed(1)}" style="width:0"></i></span><span class="p">${pct(p.prob)}</span></div>`).join("");
+    preds.innerHTML = "<h4>" + T("O que o BERTimbau prevê no [MASK]", "What BERTimbau predicts at [MASK]") + "</h4>" + data.previsoes.slice(0, 5).map((p) => `<div class="bc-pred${p.token === data.alvo ? " target" : ""}"><span class="name">${esc(p.token)}</span><span class="bar"><i data-w="${(100 * p.prob / pmax).toFixed(1)}" style="width:0"></i></span><span class="p">${pct(p.prob)}</span></div>`).join("");
     const r = data.resumo, tot = r.influencia_tokens + r.influencia_erros + r.influencia_bias || 1;
     summary.innerHTML =
-      `<b>De onde vem a previsão, neste grafo:</b>` +
-      `<div class="bc-split" role="img" aria-label="Influência: ${pct(r.influencia_tokens / tot)} tokens, ${pct(r.influencia_erros / tot)} erros, ${pct(r.influencia_bias / tot)} biases"><i class="tok" style="width:${100 * r.influencia_tokens / tot}%"></i><i class="err" style="width:${100 * r.influencia_erros / tot}%"></i><i class="bias" style="width:${100 * r.influencia_bias / tot}%"></i></div>` +
-      `<div class="bc-split-legend"><span>tokens: <b>${pct(r.influencia_tokens / tot)}</b></span><span>nós de erro: <b>${pct(r.influencia_erros / tot)}</b></span><span>biases: <b>${pct(r.influencia_bias / tot)}</b></span></div>` +
-      `<p style="margin:6px 0 0">${r.features_no_grafo} de ${r.features_ativas} features ativas ficaram depois da poda; os nós mantidos somam ${pct(r.cobertura_nos, 0)} da influência das features e dos erros. Conferência: tokens (${signed(r.soma_tokens)}) + erros (${signed(r.soma_erros)}) + biases (${signed(r.soma_bias)}) = ${fmt(r.soma_tokens + r.soma_erros + r.soma_bias)}; projeção de saída = ${fmt(r.projecao_saida)} (erro relativo ${r.erro_relativo_da_soma.toExponential(1)}).</p>`;
+      `<b>${T("De onde vem a previsão, neste grafo:", "Where the prediction comes from, in this graph:")}</b>` +
+      `<div class="bc-split" role="img" aria-label="${T("Influência", "Influence")}: ${pct(r.influencia_tokens / tot)} tokens, ${pct(r.influencia_erros / tot)} ${T("erros", "errors")}, ${pct(r.influencia_bias / tot)} biases"><i class="tok" style="width:${100 * r.influencia_tokens / tot}%"></i><i class="err" style="width:${100 * r.influencia_erros / tot}%"></i><i class="bias" style="width:${100 * r.influencia_bias / tot}%"></i></div>` +
+      `<div class="bc-split-legend"><span>tokens: <b>${pct(r.influencia_tokens / tot)}</b></span><span>${T("nós de erro", "error nodes")}: <b>${pct(r.influencia_erros / tot)}</b></span><span>biases: <b>${pct(r.influencia_bias / tot)}</b></span></div>` +
+      T(`<p style="margin:6px 0 0">${r.features_no_grafo} de ${r.features_ativas} features ativas ficaram depois da poda; os nós mantidos somam ${pct(r.cobertura_nos, 0)} da influência das features e dos erros. Conferência: tokens (${signed(r.soma_tokens)}) + erros (${signed(r.soma_erros)}) + biases (${signed(r.soma_bias)}) = ${fmt(r.soma_tokens + r.soma_erros + r.soma_bias)}; projeção de saída = ${fmt(r.projecao_saida)} (erro relativo ${r.erro_relativo_da_soma.toExponential(1)}).</p>`, `<p style="margin:6px 0 0">${r.features_no_grafo} of ${r.features_ativas} active features remain after pruning; the nodes kept add up to ${pct(r.cobertura_nos, 0)} of the influence of features and errors. Check: tokens (${signed(r.soma_tokens)}) + errors (${signed(r.soma_erros)}) + biases (${signed(r.soma_bias)}) = ${fmt(r.soma_tokens + r.soma_erros + r.soma_bias)}; output projection = ${fmt(r.projecao_saida)} (relative error ${r.erro_relativo_da_soma.toExponential(1)}).</p>`);
 
     // ---------------------------------------------------------------- passos
     function caption(s) {
-      if (s === 0) return "texto dividido em <b>tokens</b>";
-      if (s <= L) return `montando o grafo: <b>camada ${s - 1}</b> de ${L - 1}`;
-      if (s === STEP_OUT) return `saída: o [MASK] vira <b>${esc(data.alvo)}</b>`;
-      return "poda feita: sobra <b>o circuito</b>";
+      if (s === 0) return T("texto dividido em <b>tokens</b>", "text split into <b>tokens</b>");
+      if (s <= L) return T(`montando o grafo: <b>camada ${s - 1}</b> de ${L - 1}`, `building the graph: <b>layer ${s - 1}</b> of ${L - 1}`);
+      if (s === STEP_OUT) return T(`saída: o [MASK] vira <b>${esc(data.alvo)}</b>`, `output: [MASK] becomes <b>${esc(data.alvo)}</b>`);
+      return T("poda feita: sobra <b>o circuito</b>", "pruning done: <b>the circuit</b> remains");
     }
     function render() {
       const s = state.step;
@@ -346,7 +351,7 @@
       summary.classList.toggle("bc-hidden", s < STEP_PRUNE);
       status.innerHTML = caption(s);
       progBar.style.width = (100 * s / LAST).toFixed(1) + "%";
-      bPlay.textContent = state.playing ? "❚❚ Pausar" : s >= LAST ? "↻ Reproduzir de novo" : "▶ Reproduzir";
+      bPlay.textContent = state.playing ? T("❚❚ Pausar", "❚❚ Pause") : s >= LAST ? T("↻ Reproduzir de novo", "↻ Play again") : T("▶ Reproduzir", "▶ Play");
       bBack.disabled = s <= 0;
       bNext.disabled = s >= LAST;
       bEnd.disabled = s >= LAST;
