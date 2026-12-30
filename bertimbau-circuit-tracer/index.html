@@ -68,7 +68,7 @@
 <section id="grafo" class="wrap sec">
   <p class="num">4</p>
   <h2>O grafo: modo construção</h2>
-  <p class="lead">Escolha uma frase e reproduza. O texto vira tokens, as camadas aparecem de 0 a 11, o <code>[MASK]</code> é preenchido e a poda deixa só o que mais influenciou. A animação reproduz um grafo já calculado.</p>
+  <p class="lead">Escolha uma frase e reproduza. O texto vira tokens, as camadas aparecem de 0 a 11, o <code>[MASK]</code> é preenchido e a poda deixa só os nós de maior influência, que são uma parte pequena do grafo inteiro. A animação reproduz um grafo já calculado.</p>
   <div class="pick" id="pick-grafo" role="tablist" aria-label="Frase"></div>
   <figure class="card flush">
     <figcaption><h3 id="grafo-titulo">…</h3><p class="how">Como ler: posições do texto no eixo horizontal, camadas no vertical. Passe o mouse para destacar caminhos; clique em uma feature para ver os textos em que ela mais ativa, ou em uma palavra para ver por onde ela chega à previsão.</p></figcaption>
@@ -79,15 +79,15 @@
 <section id="teste" class="wrap sec">
   <p class="num">5</p>
   <h2>O teste: desligar features no modelo original</h2>
-  <p class="lead">Um grafo bonito pode estar errado. O teste é ir ao BERTimbau de verdade, zerar o que as features mais influentes escrevem e ver se a previsão muda. O controle zera a mesma quantidade de features ativas, sorteadas.</p>
+  <p class="lead">Um grafo bonito pode estar errado. O teste é ir ao BERTimbau de verdade, zerar o que as features mais influentes escrevem e ver se a previsão muda. O controle zera a mesma quantidade de features ativas, sorteadas entre as de força parecida.</p>
   <div class="grid2">
     <figure class="card">
-      <figcaption><h3 id="int-titulo-1">…</h3><p class="how">Como ler: probabilidade da palavra prevista em quatro situações. O controle é a média dos sorteios.</p></figcaption>
+      <figcaption><h3 id="int-titulo-1">…</h3><p class="how">Como ler: probabilidade da palavra prevista em cada situação. “Força” é a ativação vezes a norma do que a feature escreve. O controle é a média dos sorteios.</p></figcaption>
       <div class="pick small" id="pick-int" role="tablist" aria-label="Frase"></div>
       <div id="int-bars" class="wide"></div>
     </figure>
     <figure class="card">
-      <figcaption><h3 id="int-titulo-2">…</h3><p class="how">Como ler: uma linha por frase. O círculo é a variação do logit ao desligar as features mais influentes; o quadrado, ao desligar as mais a favor da palavra; o losango vazado, a média dos sorteios, com um desvio-padrão para cada lado. Mais à esquerda = caiu mais.</p><p class="how" id="int-nota"></p></figcaption>
+      <figcaption><h3 id="int-titulo-2">…</h3><p class="how">Como ler: uma linha por frase. O círculo é a variação do logit ao desligar as features mais influentes; o quadrado cheio, ao desligar as mais a favor da palavra; o quadrado vazado, o mesmo sem contar as features frequentes; o losango, a média dos sorteios de força parecida, com um desvio-padrão para cada lado. Mais à esquerda = caiu mais.</p><p class="how" id="int-nota"></p></figcaption>
       <div id="int-dots"></div>
       <details class="tbl"><summary>Ver como tabela</summary><div id="int-table"></div></details>
     </figure>

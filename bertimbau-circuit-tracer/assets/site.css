@@ -134,3 +134,5 @@ th { color: var(--ink2); font-weight: 500; }
 .gloss { display: block; font-size: 14px; color: var(--ink2); font-family: inherit; margin-top: 4px; }
 #idioma { min-width: 44px; }
 html[lang="en"] .num::before { content: "step "; }
+.hbar.favor2 .track i { background: transparent; outline: 2px solid var(--pos); outline-offset: -2px; }
+#int-nota b { color: var(--ink); }
